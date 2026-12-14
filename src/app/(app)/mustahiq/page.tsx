@@ -28,7 +28,7 @@ async function desaKelompok(kid: number) {
 
 /**
  * Saran bagian tiap mustahiq, dibagi adil berdasarkan tanggungan (bobot 1 ringan, 2 sedang, 3 berat).
- * Fitrah: hak mustahiq kelompok, kelipatan 0,25 So'.
+ * Fitrah: hak mustahiq kelompok, dibulatkan ke So' utuh (tanpa koma).
  * Maal: hak mustahiq dari maal kelompok dibagi ke mustahiq kelompok itu; maal yang langsung ke desa dibagi ke semua mustahiq desa.
  * Keduanya kelipatan Rp 1.000.
  */
@@ -38,7 +38,7 @@ async function saranBagian(p: Periode, k: Kelompok) {
   const kel = (await sql`SELECT id, kategori FROM mustahiq WHERE periode_id=${p.id} AND kelompok_id=${k.id} ORDER BY lower(nama), id`) as { id: number; kategori: number }[];
   const desa = (await sql`SELECT m.id, m.kategori FROM mustahiq m JOIN kelompok k ON k.id=m.kelompok_id
     WHERE m.periode_id=${p.id} AND k.desa_id=${k.desa_id} ORDER BY k.urutan, k.id, lower(m.nama), m.id`) as { id: number; kategori: number }[];
-  const so = bagiAdil(fitrah.konversi.mustahiq, kel.map((m) => m.kategori), 0.25);
+  const so = bagiAdil(fitrah.konversi.mustahiq, kel.map((m) => m.kategori), 1);
   const rpKel = bagiAdil(maal.sum.mustahiq, kel.map((m) => m.kategori), 1000);
   const rpDesa = bagiAdil(D.maalDesa.sum.mustahiq, desa.map((m) => m.kategori), 1000);
   const saran = new Map<number, { so: number; rp: number }>();
@@ -174,7 +174,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
                 {edit ? <>
                   <td><input form={`m${m.id}`} name="nama" defaultValue={m.nama} className="input input-rapat min-w-44" required /></td>
                   <td><select form={`m${m.id}`} name="kategori" defaultValue={m.kategori} className="input input-rapat !w-28">{[1, 2, 3].map((k) => <option key={k} value={k}>{k} · {KAT[k]}</option>)}</select></td>
-                  <td className="num"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="0.25" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-20" />
+                  <td className="num"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="1" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-20" />
                     <Saran teks={angka(saran.get(m.id)!.so)} sama={!beda(m).so} /></td>
                   <td className="num"><input form={`m${m.id}`} name="bagian_maal_rp" inputMode="numeric" defaultValue={titik(m.bagian_maal_rp)} className="input input-rapat !w-28" />
                     <Saran teks={rupiah(saran.get(m.id)!.rp)} sama={!beda(m).rp} /></td>
@@ -204,7 +204,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
                 <td className="text-center text-tosca-600">+</td>
                 <td><input form="m-baru" name="nama" placeholder="Nama mustahiq baru" className="input input-rapat min-w-44" required /></td>
                 <td><select form="m-baru" name="kategori" defaultValue={1} className="input input-rapat !w-28">{[1, 2, 3].map((k) => <option key={k} value={k}>{k} · {KAT[k]}</option>)}</select></td>
-                <td className="num"><input form="m-baru" name="bagian_fitrah_so" type="number" step="0.25" min={0} defaultValue={0} className="input input-rapat !w-20" /></td>
+                <td className="num"><input form="m-baru" name="bagian_fitrah_so" type="number" step="1" min={0} defaultValue={0} className="input input-rapat !w-20" /></td>
                 <td className="num"><input form="m-baru" name="bagian_maal_rp" inputMode="numeric" defaultValue={0} className="input input-rapat !w-28" /></td>
                 <td><button form="m-baru" className="btn-utama !py-1 !px-3">Tambah</button></td>
                 <td></td>
