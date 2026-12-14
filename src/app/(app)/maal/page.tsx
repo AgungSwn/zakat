@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog, tingkatDesa } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah, setoranDesa } from "@/lib/data";
+import { InputRibuan } from "@/components/InputRibuan";
 import { hitungMaal, persenDariPeriode, persenDesa, rupiah, pctLabel, hurufJudul, BAGIAN, LABEL_BAGIAN, type MaalRow } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
 
@@ -94,22 +95,22 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
           <div className="w-full sm:w-64"><label className="label">Nama muzaki</label><input name="nama_muzaki" className="input" list="saran-muzaki" required autoComplete="off" />
             <datalist id="saran-muzaki">{saran.map((m) => <option key={m.nama} value={m.nama} />)}</datalist></div>
           <div className="w-44"><label className="label">Jenis</label><select name="jenis" className="input">{JENIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-          <div className="lebar-uang"><label className="label">Jumlah</label><input name="jumlah" inputMode="numeric" className="input" required /></div>
+          <div className="lebar-uang"><label className="label">Jumlah</label><InputRibuan name="jumlah" className="input text-right tabular-nums" placeholder="0" required /></div>
           <button className="btn-utama">Tambah</button>
         </form>
       )}
       <div className="kartu !p-0 overflow-x-auto">
-        <table className="tabel">
-          <thead><tr><th>Nama</th><th>Jenis</th><th className="num">Jumlah</th>{bagian.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]} {pctLabel(pct[b])}</th>)}{edit && <th></th>}</tr></thead>
+        <table className="tabel tabel-ringkas tabel-angka">
+          <thead><tr><th>No</th><th>Nama</th><th>Jenis</th><th className="num">Jumlah (Rp)</th>{bagian.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}<span className="block font-normal normal-case text-slate-500">{pctLabel(pct[b])}</span></th>)}{edit && <th></th>}</tr></thead>
           <tbody>
-            {h.baris.map((r) => (
+            {h.baris.map((r, i) => (
               <tr key={r.id}>
-                <td>{r.nama_muzaki}</td><td className="capitalize">{r.jenis}</td><td className="num">{rupiah(r.jumlah)}</td>
-                {bagian.map((b) => <td key={b} className="num">{rupiah(r.bagian[b])}</td>)}
+                <td className="text-slate-500">{i + 1}</td><td className="font-medium">{r.nama_muzaki}</td><td className="capitalize">{r.jenis}</td><td className="num font-semibold">{rupiah(r.jumlah)}</td>
+                {bagian.map((b) => <td key={b} className="num">{r.bagian[b] ? rupiah(r.bagian[b]) : "-"}</td>)}
                 {edit && <td><form action={hapus}>{kid && <input type="hidden" name="kelompok_id" value={kid} />}{!kid && <input type="hidden" name="desa_id" value={desaLangsung!.id} />}<input type="hidden" name="id" value={r.id} /><button className="text-rose-600 text-xs">Hapus</button></form></td>}
               </tr>
             ))}
-            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah</td><td className="num">{rupiah(h.total)}</td>{bagian.map((b) => <td key={b} className="num">{rupiah(h.sum[b])}</td>)}{edit && <td></td>}</tr>
+            <tr className="font-semibold bg-tosca-50"><td colSpan={3}>Jumlah</td><td className="num">{rupiah(h.total)}</td>{bagian.map((b) => <td key={b} className="num">{rupiah(h.sum[b])}</td>)}{edit && <td></td>}</tr>
           </tbody>
         </table>
         {rows.length === 0 && <p className="p-6 text-center text-slate-500 text-sm">Belum ada zakat maal.</p>}

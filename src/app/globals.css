@@ -111,3 +111,8 @@ main > .kartu:nth-child(6n)   { background-image: linear-gradient(135deg, var(--
 /* Form label kiri, isian kanan */
 .baris-form { display: grid; grid-template-columns: minmax(7.5rem, 38%) 1fr; align-items: center; gap: 0.5rem; }
 .label-kiri { @apply text-sm text-slate-600; }
+
+/* Kolom angka rata kanan, lebar seragam, huruf angka sama lebar */
+.tabel-angka td.num, .tabel-angka th.num { min-width: 7.5rem; font-variant-numeric: tabular-nums; }
+.tabel-angka td.num { font-feature-settings: "tnum" 1; }
+.tabel-angka th { vertical-align: bottom; }
