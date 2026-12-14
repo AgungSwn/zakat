@@ -4,14 +4,19 @@ import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { sql } from "./db";
 
-export type Peran = "admin_desa" | "kelompok" | "imam";
+export type Peran = "admin_daerah" | "admin_desa" | "kelompok" | "imam";
 export type Pengguna = {
   id: number;
   username: string;
   nama: string;
   peran: Peran;
   kelompok_id: number | null;
+  desa_id: number | null;
+  nama_desa: string | null;
 };
+
+/** Lingkup data: desa null = semua desa (daerah); kelompok null = semua kelompok di lingkup desa. */
+export type Lingkup = { desa: number | null; kelompok: number | null };
 
 const COOKIE = "zakat_sesi";
 const key = () => new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secret-ganti");
@@ -41,8 +46,9 @@ export async function penggunaSaatIni(): Promise<Pengguna | null> {
   try {
     const { payload } = await jwtVerify(token, key());
     const rows = (await sql`
-      SELECT id, username, nama, peran, kelompok_id FROM pengguna
-      WHERE id = ${payload.uid as number} AND aktif`) as Pengguna[];
+      SELECT p.id, p.username, p.nama, p.peran, p.kelompok_id, p.desa_id, d.nama AS nama_desa
+      FROM pengguna p LEFT JOIN desa d ON d.id = p.desa_id
+      WHERE p.id = ${payload.uid as number} AND p.aktif`) as Pengguna[];
     return rows[0] ?? null;
   } catch {
     return null;
@@ -56,17 +62,23 @@ export async function wajibLogin(...peran: Peran[]): Promise<Pengguna> {
   return u;
 }
 
-/** Kelompok mana yang boleh dilihat pengguna ini. null = semua. */
-export function lingkupKelompok(u: Pengguna): number | null {
-  if (u.peran === "admin_desa") return null;
-  if (u.peran === "imam" && u.kelompok_id == null) return null; // KI desa
-  return u.kelompok_id;
+/** Data mana yang boleh dilihat pengguna ini. */
+export function lingkupKelompok(u: Pengguna): Lingkup {
+  if (u.peran === "admin_daerah") return { desa: null, kelompok: null };
+  if (u.peran === "admin_desa" || (u.peran === "imam" && u.kelompok_id == null)) return { desa: u.desa_id, kelompok: null };
+  return { desa: u.desa_id, kelompok: u.kelompok_id };
 }
 
-export function bolehLihatKelompok(u: Pengguna, kelompokId: number) {
+export async function bolehLihatKelompok(u: Pengguna, kelompokId: number) {
   const l = lingkupKelompok(u);
-  return l == null || l === kelompokId;
+  if (l.kelompok != null) return l.kelompok === kelompokId;
+  if (l.desa == null) return true;
+  const r = await sql`SELECT 1 FROM kelompok WHERE id = ${kelompokId} AND desa_id = ${l.desa}`;
+  return r.length > 0;
 }
+
+/** Pengguna tingkat desa (admin desa / KI desa)? */
+export const tingkatDesa = (u: Pengguna) => u.peran === "admin_desa" || (u.peran === "imam" && u.kelompok_id == null);
 
 export async function catatLog(u: Pengguna, aksi: string, detail: unknown) {
   await sql`INSERT INTO log_aktivitas (pengguna_id, aksi, detail) VALUES (${u.id}, ${aksi}, ${JSON.stringify(detail)})`;

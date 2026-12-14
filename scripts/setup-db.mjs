@@ -18,5 +18,7 @@ const jalankan = async (file) => {
 };
 await jalankan("schema.sql");
 await jalankan("seed-data.sql");
-await sql`INSERT INTO pengguna (username, nama, password_hash, peran) VALUES ('admin', 'Admin Desa', ${await bcrypt.hash(pw, 10)}, 'admin_desa')`;
+const hash = await bcrypt.hash(pw, 10);
+await sql`INSERT INTO pengguna (username, nama, password_hash, peran, desa_id) VALUES ('admin.daerah', 'Admin Daerah', ${hash}, 'admin_daerah', NULL)`;
+await sql`INSERT INTO pengguna (username, nama, password_hash, peran, desa_id) VALUES ('admin', 'Admin Desa Candi Badut', ${hash}, 'admin_desa', 1)`;
 console.log("✓ akun admin dibuat. Buat akun kelompok & imam lewat menu Pengaturan.");

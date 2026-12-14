@@ -121,9 +121,24 @@ export function persenDesa(p: Record<string, unknown>): Persen {
   };
 }
 
-export const rupiah = (n: number) => Math.round(n).toLocaleString("id-ID");
-export const angka = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
-export const pctLabel = (n: number) => `${Math.round(n * 1000) / 10}%`;
+/** Pemisah ribuan titik ("1.950.000"), tanpa bergantung pada locale server. */
+const ribuan = (bulat: number) => {
+  const neg = bulat < 0;
+  const s = String(Math.abs(bulat)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return neg ? "-" + s : s;
+};
+export const rupiah = (n: number) => ribuan(Math.round(Number(n) || 0));
+/** Angka dengan desimal koma, maksimal 2 angka di belakang koma ("1.234,5"). */
+export const angka = (n: number) => {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  const bulat = Math.trunc(v);
+  const des = Math.round(Math.abs(v - bulat) * 100);
+  const sisa = des === 0 ? "" : "," + String(des).padStart(2, "0").replace(/0$/, "");
+  return (v < 0 && bulat === 0 ? "-" : "") + ribuan(bulat) + sisa;
+};
+/** Nilai awal isian uang: kosong tetap kosong, selain itu pakai titik. */
+export const titik = (v: unknown) => (v == null || v === "" ? "" : rupiah(Number(v)));
+export const pctLabel = (n: number) => `${String(Math.round(n * 1000) / 10).replace(".", ",")}%`;
 
 /** Huruf kecil kecuali awal kata, sapaan diseragamkan: Bapak/Bp/Bpk/Pak -> "P.", Ibu/Bu -> "B.", Mas/Mbak dihapus (masih bujang).
  *  "BP. SOETAMTO" -> "P. Soetamto", "ibu.azizah" -> "B. Azizah", "MAS'UD" -> "Mas'ud". */

@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah } from "@/lib/data";
-import { angka, rupiah, pctLabel, hurufJudul, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
+import { angka, rupiah, pctLabel, hurufJudul, titik, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
 
@@ -16,7 +16,7 @@ async function simpanPembulatan(f: FormData) {
   const u = await wajibLogin("admin_desa", "kelompok");
   const p = await periodeAktif();
   const { lk } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
-  if (!bolehLihatKelompok(u, kid) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
+  if (!(await bolehLihatKelompok(u, kid)) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
   const v = Object.fromEntries(Object.entries(KOLOM_KV).map(([b, c]) => [c, num(f.get(b))]));
   await sql`UPDATE laporan_kelompok SET kv_sb_daerah=${v.kv_sb_daerah}, kv_mustahiq=${v.kv_mustahiq}, kv_amil_kelompok=${v.kv_amil_kelompok},
     kv_amil_desa=${v.kv_amil_desa}, kv_amil_daerah=${v.kv_amil_daerah},
@@ -34,7 +34,7 @@ async function pakaiOtomatis(f: FormData) {
   const u = await wajibLogin("admin_desa", "kelompok");
   const p = await periodeAktif();
   const { lk } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
-  if (!bolehLihatKelompok(u, kid) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
+  if (!(await bolehLihatKelompok(u, kid)) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
   await sql`UPDATE laporan_kelompok SET kv_sb_daerah=NULL, kv_mustahiq=NULL, kv_amil_kelompok=NULL, kv_amil_desa=NULL, kv_amil_daerah=NULL,
     rp_sb_daerah=NULL, rp_amil_desa=NULL, rp_amil_daerah=NULL WHERE id=${lk.id}`;
   await catatLog(u, "pembulatan_otomatis", { kid });
@@ -47,7 +47,7 @@ async function ubahStatus(f: FormData) {
   const aksi = String(f.get("aksi"));
   const u = await wajibLogin();
   const p = await periodeAktif();
-  if (p.dikunci || !bolehLihatKelompok(u, kid)) throw new Error("Tidak berhak");
+  if (p.dikunci || !(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   const { lk, fitrah } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
   const catatan = String(f.get("catatan") ?? "").trim() || null;
   const boleh =
@@ -64,12 +64,12 @@ async function ubahStatus(f: FormData) {
   revalidatePath("/laporan");
 }
 
-export default async function LaporanKelompok({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
+export default async function LaporanKelompok({ searchParams }: { searchParams: Promise<{ d?: string; k?: string }> }) {
   const u = await wajibLogin();
   const sp = await searchParams;
   const p = await periodeAktif();
-  const { ks, dipilih } = await pilihKelompok(lingkupKelompok(u), sp.k);
-  if (!dipilih) return <Peringatan>Akun belum terhubung ke kelompok.</Peringatan>;
+  const { ks, dipilih, desas, desaDipilih } = await pilihKelompok(lingkupKelompok(u), sp.k, sp.d);
+  if (!dipilih) return <><PilihKelompok ks={ks} path="/laporan" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
   const { lk, fitrah: F, maal: M, pct } = await ringkasanKelompok(p, dipilih);
   const edit = bolehUbah(u, p, lk);
   const setor = {
@@ -86,7 +86,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         <div><h1 className="judul">Laporan Kelompok {dipilih.nama} {p.tahun}</h1><div className="mt-1"><Status s={lk.status} /></div></div>
         <Cetak />
       </div>
-      <div className="print:hidden"><PilihKelompok ks={ks} dipilih={dipilih} path="/laporan" /></div>
+      <div className="print:hidden"><PilihKelompok ks={ks} dipilih={dipilih} path="/laporan" desas={desas} desaDipilih={desaDipilih} /></div>
       {lk.catatan && <Peringatan jenis="merah">Catatan pengembalian: {lk.catatan}</Peringatan>}
 
       <section className="kartu space-y-3">
@@ -127,10 +127,10 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
           </table>
           {edit && (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-2 items-end mt-3">
-              <div><label className="label">Harga jual beras / So'</label><input name="harga_jual_per_so" defaultValue={lk.harga_jual_per_so} className="input" /></div>
-              <div><label className="label">Rp SB daerah (opsional)</label><input name="rp_sb" defaultValue={lk.rp_sb_daerah ?? ""} placeholder={String(F.konversi.sb * lk.harga_jual_per_so)} className="input isian-manual" /></div>
-              <div><label className="label">Rp amil desa (opsional)</label><input name="rp_amil_desa" defaultValue={lk.rp_amil_desa ?? ""} placeholder={String(F.konversi.amilDesa * lk.harga_jual_per_so)} className="input isian-manual" /></div>
-              <div><label className="label">Rp amil daerah (opsional)</label><input name="rp_amil_daerah" defaultValue={lk.rp_amil_daerah ?? ""} placeholder={String(F.konversi.amilDaerah * lk.harga_jual_per_so)} className="input isian-manual" /></div>
+              <div><label className="label">Harga jual beras / So'</label><input inputMode="numeric" name="harga_jual_per_so" defaultValue={titik(lk.harga_jual_per_so)} className="input" /></div>
+              <div><label className="label">Rp SB daerah (opsional)</label><input inputMode="numeric" name="rp_sb" defaultValue={titik(lk.rp_sb_daerah)} placeholder={rupiah(F.konversi.sb * lk.harga_jual_per_so)} className="input isian-manual" /></div>
+              <div><label className="label">Rp amil desa (opsional)</label><input inputMode="numeric" name="rp_amil_desa" defaultValue={titik(lk.rp_amil_desa)} placeholder={rupiah(F.konversi.amilDesa * lk.harga_jual_per_so)} className="input isian-manual" /></div>
+              <div><label className="label">Rp amil daerah (opsional)</label><input inputMode="numeric" name="rp_amil_daerah" defaultValue={titik(lk.rp_amil_daerah)} placeholder={rupiah(F.konversi.amilDaerah * lk.harga_jual_per_so)} className="input isian-manual" /></div>
               <div><label className="label">Nama KI kelompok</label><input name="nama_ki" defaultValue={lk.nama_ki_kelompok ?? ""} className="input" /></div>
               <div className="col-span-2 md:col-span-5 flex flex-wrap gap-2 items-center">
                 <button className="btn-utama">Simpan pembulatan</button>

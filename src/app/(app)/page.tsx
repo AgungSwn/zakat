@@ -3,6 +3,7 @@ import { wajibLogin, lingkupKelompok } from "@/lib/auth";
 import { periodeAktif, daftarKelompok, ringkasanKelompok } from "@/lib/data";
 import { rupiah, angka } from "@/lib/hitung";
 import { Status, Stat, Peringatan } from "@/components/ui";
+import { RekapDaerah } from "@/components/RekapDaerah";
 
 const WARNA_BERAS = "#0f8a63";
 const WARNA_UANG = "#d4a017";
@@ -11,6 +12,24 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
   const u = await wajibLogin();
   const { e } = await searchParams;
   const p = await periodeAktif();
+  if (u.peran === "admin_daerah") return (
+    <>
+      {e === "akses" && <Peringatan jenis="merah">Anda tidak punya akses ke halaman itu.</Peringatan>}
+      <section className="relative overflow-hidden rounded-3xl latar-hijau text-white p-5 md:p-8 shadow-xl shadow-hijau-900/20">
+        <div className="absolute inset-0 pola-gelap" />
+        <div className="relative flex items-center gap-4 md:gap-6">
+          <img src="/logo.png" alt="" className="h-16 w-16 md:h-24 md:w-24 drop-shadow-xl" />
+          <div className="min-w-0">
+            <div className="text-emas-300 text-xs md:text-sm tracking-wide">Assalamu&apos;alaikum, {u.nama}</div>
+            <h1 className="text-xl md:text-3xl font-semibold leading-tight">Zakat Fitrah &amp; Maal {p.tahun}</h1>
+            <div className="text-white/75 text-sm">Daerah Malang Kota · pilih desa untuk melihat kelompoknya</div>
+          </div>
+        </div>
+      </section>
+      <RekapDaerah p={p} ringkas />
+      <Link href="/daerah" className="btn-utama inline-block">Lihat rekap lengkap</Link>
+    </>
+  );
   const ks = await daftarKelompok(lingkupKelompok(u));
   const data = await Promise.all(ks.map((k) => ringkasanKelompok(p, k)));
   const tot = data.reduce((a, d) => ({
@@ -31,7 +50,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
           <div className="min-w-0">
             <div className="text-emas-300 text-xs md:text-sm tracking-wide">Assalamu&apos;alaikum, {u.nama}</div>
             <h1 className="text-xl md:text-3xl font-semibold leading-tight">Zakat Fitrah &amp; Maal {p.tahun}</h1>
-            <div className="text-white/75 text-sm">Desa Candi Badut · {p.dikunci ? "periode dikunci" : "periode berjalan"}</div>
+            <div className="text-white/75 text-sm">{u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah"} · {p.dikunci ? "periode dikunci" : "periode berjalan"}</div>
           </div>
         </div>
         {ks.length > 1 && (
@@ -43,7 +62,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
       </section>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat ikon="orang" aksen="hijau" label="Muzaki" nilai={angka(tot.muzaki)} sub={`${tot.jm} jamaah · ${tot.sp} simpatisan`} />
+        <Stat ikon="orang" aksen="hijau" label="Muzaki" nilai={angka(tot.muzaki)} sub={`${angka(tot.jm)} jamaah · ${angka(tot.sp)} simpatisan`} />
         <Stat ikon="beras" aksen="tosca" label="Zakat fitrah" nilai={`${angka(tot.so)} So'`} sub={`beras ${angka(tot.beras)} · uang ${angka(tot.uangSo)}`} />
         <Stat ikon="uang" aksen="emas" label="Titipan uang" nilai={rupiah(tot.uang)} />
         <Stat ikon="koin" aksen="hijau" label="Zakat maal" nilai={rupiah(tot.maal)} />

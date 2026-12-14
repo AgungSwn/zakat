@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
-import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
+import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog, tingkatDesa } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah } from "@/lib/data";
 import { hitungMaal, persenDariPeriode, persenDesa, rupiah, pctLabel, hurufJudul, BAGIAN, LABEL_BAGIAN, type MaalRow } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
@@ -10,22 +10,23 @@ const JENIS = [["maal", "Maal"], ["tijaroh", "Tijaroh (dagang)"], ["zuru", "Zuru
 async function izin(kid: number | null) {
   const u = await wajibLogin("admin_desa", "kelompok");
   const p = await periodeAktif();
-  if (kid == null) { if (u.peran !== "admin_desa" || p.dikunci) throw new Error("Tidak berhak"); return { u, p }; }
-  if (!bolehLihatKelompok(u, kid)) throw new Error("Tidak berhak");
+  if (kid == null) { if (u.peran !== "admin_desa" || p.dikunci || u.desa_id == null) throw new Error("Tidak berhak"); return { u, p, desaId: u.desa_id }; }
+  if (!(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   const lk = await laporanKelompok(p.id, kid);
   if (!bolehUbah(u, p, lk)) throw new Error("Data sudah dikunci");
-  return { u, p };
+  const desaId = Number((await sql`SELECT desa_id FROM kelompok WHERE id = ${kid}`)[0].desa_id);
+  return { u, p, desaId };
 }
 
 async function tambah(f: FormData) {
   "use server";
   const kid = f.get("kelompok_id") ? Number(f.get("kelompok_id")) : null;
-  const { u, p } = await izin(kid);
+  const { u, p, desaId } = await izin(kid);
   const jumlah = Number(String(f.get("jumlah")).replace(/\D/g, ""));
   const jenis = JENIS.some(([j]) => j === f.get("jenis")) ? String(f.get("jenis")) : "maal";
   const nama = hurufJudul(String(f.get("nama_muzaki") ?? ""));
   if (!nama || !jumlah) return;
-  await sql`INSERT INTO zakat_maal (periode_id, kelompok_id, nama_muzaki, jenis, jumlah) VALUES (${p.id}, ${kid}, ${nama}, ${jenis}, ${jumlah})`;
+  await sql`INSERT INTO zakat_maal (periode_id, kelompok_id, desa_id, nama_muzaki, jenis, jumlah) VALUES (${p.id}, ${kid}, ${desaId}, ${nama}, ${jenis}, ${jumlah})`;
   await catatLog(u, "tambah_maal", { kid, nama, jumlah });
   revalidatePath("/maal");
 }
@@ -33,33 +34,34 @@ async function tambah(f: FormData) {
 async function hapus(f: FormData) {
   "use server";
   const kid = f.get("kelompok_id") ? Number(f.get("kelompok_id")) : null;
-  const { u, p } = await izin(kid);
-  await sql`DELETE FROM zakat_maal WHERE id = ${Number(f.get("id"))} AND periode_id = ${p.id} AND kelompok_id IS NOT DISTINCT FROM ${kid}`;
+  const { u, p, desaId } = await izin(kid);
+  await sql`DELETE FROM zakat_maal WHERE id = ${Number(f.get("id"))} AND periode_id = ${p.id} AND desa_id = ${desaId} AND kelompok_id IS NOT DISTINCT FROM ${kid}`;
   await catatLog(u, "hapus_maal", { id: f.get("id") });
   revalidatePath("/maal");
 }
 
-export default async function HalamanMaal({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
+export default async function HalamanMaal({ searchParams }: { searchParams: Promise<{ d?: string; k?: string }> }) {
   const u = await wajibLogin();
   const sp = await searchParams;
   const p = await periodeAktif();
   const lingkup = lingkupKelompok(u);
-  const { ks, dipilih: dk } = await pilihKelompok(lingkup, sp.k);
-  const desa = sp.k === "desa" && lingkup == null;
+  const { ks, dipilih: dk, desas, desaDipilih } = await pilihKelompok(lingkup, sp.k, sp.d);
+  if (!dk && !(sp.k === "desa" && tingkatDesa(u))) return <><PilihKelompok ks={ks} path="/maal" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
+  const desa = sp.k === "desa" && tingkatDesa(u) && u.desa_id != null;
   const dipilih = desa ? undefined : dk;
   const kid = desa ? null : dipilih!.id;
   const pct = desa ? persenDesa(p) : persenDariPeriode(p);
   const edit = desa ? u.peran === "admin_desa" && !p.dikunci : bolehUbah(u, p, await laporanKelompok(p.id, kid!));
-  const rows = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id=${p.id} AND kelompok_id IS NOT DISTINCT FROM ${kid} ORDER BY id`) as MaalRow[];
+  const rows = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id=${p.id} AND kelompok_id IS NOT DISTINCT FROM ${kid} AND (${kid}::int IS NOT NULL OR desa_id = ${u.desa_id}::int) ORDER BY id`) as MaalRow[];
   const h = hitungMaal(rows, pct);
   const nisab = Number(p.harga_emas_per_gram) * Number(p.nisab_gram);
   const bagian = BAGIAN.filter((b) => pct[b] > 0);
   return (
     <>
-      <h1 className="judul">Zakat Maal, Tijaroh, Zuru' & Ternak · {desa ? "Desa" : dipilih!.nama}</h1>
+      <h1 className="judul">Zakat Maal, Tijaroh, Zuru' & Ternak · {desa ? `Desa ${u.nama_desa}` : dipilih!.nama}</h1>
       <div className="flex gap-2 overflow-x-auto">
-        <PilihKelompok ks={ks} dipilih={dipilih} path="/maal" />
-        {lingkup == null && <a href="/maal?k=desa" className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${desa ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>}
+        <PilihKelompok ks={ks} dipilih={dipilih} path="/maal" desas={desas} desaDipilih={desaDipilih} />
+        {tingkatDesa(u) && <a href="/maal?k=desa" className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${desa ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat label="Harga emas / gram" nilai={rupiah(Number(p.harga_emas_per_gram))} />

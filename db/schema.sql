@@ -1,13 +1,24 @@
--- Skema database Aplikasi Zakat Desa Candi Badut (Neon Postgres)
+-- Skema database Aplikasi Amil Zakat Daerah Malang Kota (Neon Postgres)
 
-CREATE TYPE peran AS ENUM ('admin_desa','kelompok','imam');
+CREATE TYPE peran AS ENUM ('admin_desa','kelompok','imam','admin_daerah');
 CREATE TYPE bentuk_zakat AS ENUM ('beras','uang');
 CREATE TYPE kategori_muzaki AS ENUM ('jamaah','simpatisan');
 CREATE TYPE status_laporan AS ENUM ('draft','diajukan','disetujui','diterima');
 CREATE TYPE jenis_maal AS ENUM ('maal','tijaroh','zuru','ternak');
 
+-- Desa di bawah daerah (urutan = urutan tampil)
+CREATE TABLE desa (
+  id           serial PRIMARY KEY,
+  kode         text UNIQUE NOT NULL,
+  nama         text NOT NULL,
+  urutan       int  NOT NULL DEFAULT 0,
+  nama_ki_desa text,
+  aktif        boolean NOT NULL DEFAULT true
+);
+
 CREATE TABLE kelompok (
   id        serial PRIMARY KEY,
+  desa_id   int NOT NULL REFERENCES desa(id),
   kode      text UNIQUE NOT NULL,
   nama      text NOT NULL,
   urutan    int  NOT NULL DEFAULT 0,
@@ -33,7 +44,7 @@ CREATE TABLE periode (
   desa_pct_mustahiq     numeric(5,4) NOT NULL DEFAULT 0.45,
   desa_pct_amil_desa    numeric(5,4) NOT NULL DEFAULT 0.10,
   desa_pct_amil_daerah  numeric(5,4) NOT NULL DEFAULT 0.05,
-  nama_ki_desa        text,
+  nama_ki_desa        text,  -- lama; sekarang di tabel desa
   CHECK (pct_sb_daerah+pct_mustahiq+pct_amil_kelompok+pct_amil_desa+pct_amil_daerah = 1),
   CHECK (desa_pct_sb_daerah+desa_pct_mustahiq+desa_pct_amil_desa+desa_pct_amil_daerah = 1)
 );
@@ -82,6 +93,7 @@ CREATE TABLE zakat_maal (
   id           serial PRIMARY KEY,
   periode_id   int NOT NULL REFERENCES periode(id),
   kelompok_id  int REFERENCES kelompok(id),
+  desa_id      int NOT NULL REFERENCES desa(id),
   nama_muzaki  text NOT NULL,
   jenis        jenis_maal NOT NULL DEFAULT 'maal',
   jumlah       bigint NOT NULL CHECK (jumlah > 0),
@@ -101,6 +113,7 @@ CREATE TABLE mustahiq (
 CREATE TABLE amil_desa (
   id           serial PRIMARY KEY,
   periode_id   int NOT NULL REFERENCES periode(id),
+  desa_id      int NOT NULL REFERENCES desa(id),
   nama         text NOT NULL,
   dibayar      bigint,          -- jumlah dibulatkan yang benar-benar diserahkan
   lunas        boolean NOT NULL DEFAULT false
@@ -113,8 +126,10 @@ CREATE TABLE pengguna (
   password_hash text NOT NULL,
   peran         peran NOT NULL,
   kelompok_id   int REFERENCES kelompok(id),   -- wajib untuk peran kelompok; imam: isi = KI kelompok, kosong = KI desa
+  desa_id       int REFERENCES desa(id),       -- kosong hanya untuk admin_daerah
   aktif         boolean NOT NULL DEFAULT true,
-  CHECK (peran <> 'kelompok' OR kelompok_id IS NOT NULL)
+  CHECK (peran <> 'kelompok' OR kelompok_id IS NOT NULL),
+  CONSTRAINT pengguna_desa_wajib CHECK (peran = 'admin_daerah' OR desa_id IS NOT NULL)
 );
 
 CREATE TABLE log_aktivitas (

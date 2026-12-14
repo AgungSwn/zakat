@@ -16,16 +16,31 @@ export function Status({ s }: { s: string }) {
   return <span className={`lencana ${WARNA[s] ?? ""}`}>{TEKS[s] ?? s}</span>;
 }
 
-export function PilihKelompok({ ks, dipilih, path }: { ks: Kelompok[]; dipilih?: Kelompok; path: string }) {
-  if (ks.length <= 1) return null;
+const PIL_AKTIF = "bg-gradient-to-r from-hijau-700 to-tosca-500 text-white border-transparent shadow-md";
+const PIL_BIASA = "bg-white border-tosca-200 text-tosca-800 hover:bg-tosca-100";
+
+/** Pilihan kelompok. Bila `desas` diisi (tingkat daerah), tampil pilihan desa dulu, lalu kelompok di desa itu. */
+export function PilihKelompok({ ks, dipilih, path, desas, desaDipilih }: { ks: Kelompok[]; dipilih?: Kelompok; path: string; desas?: { id: number; nama: string }[]; desaDipilih?: { id: number } }) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-      {ks.map((k) => (
-        <Link key={k.id} href={`${path}?k=${k.id}`}
-          className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${k.id === dipilih?.id ? "bg-gradient-to-r from-hijau-700 to-tosca-500 text-white border-transparent shadow-md" : "bg-white border-tosca-200 text-tosca-800 hover:bg-tosca-100"}`}>
-          {k.nama}
-        </Link>
-      ))}
+    <div className="space-y-2">
+      {desas && (
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {desas.map((d) => (
+            <Link key={d.id} href={`${path}?d=${d.id}`} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium border ${d.id === desaDipilih?.id ? "bg-hijau-900 text-emas-300 border-emas-400/60 shadow-md" : PIL_BIASA}`}>
+              Desa {d.nama}
+            </Link>
+          ))}
+        </div>
+      )}
+      {(ks.length > 1 || desas) && ks.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {ks.map((k) => (
+            <Link key={k.id} href={`${path}?k=${k.id}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${k.id === dipilih?.id ? PIL_AKTIF : PIL_BIASA}`}>
+              {k.nama}
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah } from "@/lib/data";
-import { angka, rupiah, hurufJudul } from "@/lib/hitung";
+import { angka, rupiah, hurufJudul, titik } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status } from "@/components/ui";
 
 const STATUS = ["KK", "ISTRI", "SUAMI", "ANAK", "IBU", "AYAH", "MANTU", "CUCU", "ADIK", "BUJANG", "JANDA", "DUDA", "JAMAAH", "MUDAMUDI", "LAINNYA"];
@@ -12,7 +12,7 @@ type Muzaki = { id: number; no_urut: number; nama: string; umur: number | null; 
 
 async function cekIzin(kelompokId: number) {
   const u = await wajibLogin("admin_desa", "kelompok");
-  if (!bolehLihatKelompok(u, kelompokId)) throw new Error("Tidak berhak");
+  if (!(await bolehLihatKelompok(u, kelompokId))) throw new Error("Tidak berhak");
   const p = await periodeAktif();
   const lk = await laporanKelompok(p.id, kelompokId);
   if (!bolehUbah(u, p, lk)) throw new Error("Data sudah dikunci / sedang diperiksa");
@@ -85,18 +85,18 @@ function FormMuzaki({ m, kid, uangPerSo, aksi, tombol }: { m?: Muzaki; kid: numb
       <div><label className="label">Titipan</label>
         <select name="bentuk" className="input" defaultValue={m?.bentuk ?? "beras"}><option value="beras">Beras</option><option value="uang">Uang</option></select></div>
       <div><label className="label">Jumlah So'</label><input name="jumlah_so" type="number" step="0.25" min={0.25} className="input" defaultValue={m ? Number(m.jumlah_so) : 1} /></div>
-      <div><label className="label">Uang (Rp)</label><input name="nominal_uang" inputMode="numeric" className="input" placeholder={String(uangPerSo)} defaultValue={m?.nominal_uang ?? ""} /></div>
+      <div><label className="label">Uang (Rp)</label><input name="nominal_uang" inputMode="numeric" className="input" placeholder={rupiah(uangPerSo)} defaultValue={titik(m?.nominal_uang)} /></div>
       <div className="col-span-2 md:col-span-8"><button className="btn-utama w-full md:w-auto">{tombol}</button></div>
     </form>
   );
 }
 
-export default async function HalamanMuzaki({ searchParams }: { searchParams: Promise<{ k?: string; q?: string; e?: string; edit?: string }> }) {
+export default async function HalamanMuzaki({ searchParams }: { searchParams: Promise<{ d?: string; k?: string; q?: string; e?: string; edit?: string }> }) {
   const u = await wajibLogin();
   const sp = await searchParams;
   const p = await periodeAktif();
-  const { ks, dipilih } = await pilihKelompok(lingkupKelompok(u), sp.k);
-  if (!dipilih) return <Peringatan>Akun Anda belum terhubung ke kelompok.</Peringatan>;
+  const { ks, dipilih, desas, desaDipilih } = await pilihKelompok(lingkupKelompok(u), sp.k, sp.d);
+  if (!dipilih) return <><PilihKelompok ks={ks} path="/muzaki" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
   const lk = await laporanKelompok(p.id, dipilih.id);
   const edit = bolehUbah(u, p, lk);
   const q = (sp.q ?? "").trim();
@@ -111,7 +111,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
         <h1 className="judul">Daftar Muzaki · {dipilih.nama} {p.tahun}</h1>
         <Status s={lk.status} />
       </div>
-      <PilihKelompok ks={ks} dipilih={dipilih} path="/muzaki" />
+      <PilihKelompok ks={ks} dipilih={dipilih} path="/muzaki" desas={desas} desaDipilih={desaDipilih} />
       {sp.e === "nama" && <Peringatan jenis="merah">Nama wajib diisi.</Peringatan>}
       {!edit && <Peringatan>Data hanya bisa dilihat. {lk.status !== "draft" ? "Laporan kelompok sudah diajukan; minta admin desa mengembalikan ke draft jika perlu koreksi." : ""}</Peringatan>}
       {edit && (

@@ -5,8 +5,8 @@ import { Poppins } from "next/font/google";
 const poppins = Poppins({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-poppins", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Zakat Desa Candi Badut",
-  description: "Pencatatan zakat fitrah dan maal Desa Candi Badut",
+  title: "Amil Zakat · Daerah Malang Kota",
+  description: "Pencatatan zakat fitrah dan maal Daerah Malang Kota",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#4fc6b7" };
 

@@ -1,9 +1,18 @@
 import "server-only";
 import { sql } from "./db";
+import type { Lingkup } from "./auth";
 import { hitungFitrah, hitungMaal, persenDariPeriode, type MuzakiRingkas, type PengaturanKelompok, type MaalRow } from "./hitung";
 
 export type Periode = Record<string, any> & { id: number; tahun: number; dikunci: boolean };
-export type Kelompok = { id: number; kode: string; nama: string };
+export type Kelompok = { id: number; kode: string; nama: string; desa_id: number; nama_desa: string };
+export type Desa = { id: number; kode: string; nama: string; nama_ki_desa: string | null };
+
+export async function daftarDesa(): Promise<Desa[]> {
+  return (await sql`SELECT id, kode, nama, nama_ki_desa FROM desa WHERE aktif ORDER BY urutan, nama`) as Desa[];
+}
+export async function ambilDesa(id: number): Promise<Desa | undefined> {
+  return ((await sql`SELECT id, kode, nama, nama_ki_desa FROM desa WHERE id = ${id}`) as Desa[])[0];
+}
 export type LapKel = PengaturanKelompok & Record<string, any> & { id: number; kelompok_id: number; status: string; uang_per_so: number };
 
 export async function periodeAktif(tahun?: number): Promise<Periode> {
@@ -13,10 +22,12 @@ export async function periodeAktif(tahun?: number): Promise<Periode> {
   return rows[0] as Periode;
 }
 
-export async function daftarKelompok(lingkup: number | null): Promise<Kelompok[]> {
-  return (lingkup == null
-    ? await sql`SELECT id, kode, nama FROM kelompok WHERE aktif ORDER BY urutan, nama`
-    : await sql`SELECT id, kode, nama FROM kelompok WHERE id = ${lingkup}`) as Kelompok[];
+export async function daftarKelompok(l: Lingkup): Promise<Kelompok[]> {
+  return (l.kelompok != null
+    ? await sql`SELECT k.id, k.kode, k.nama, k.desa_id, d.nama AS nama_desa FROM kelompok k JOIN desa d ON d.id = k.desa_id WHERE k.id = ${l.kelompok}`
+    : l.desa != null
+      ? await sql`SELECT k.id, k.kode, k.nama, k.desa_id, d.nama AS nama_desa FROM kelompok k JOIN desa d ON d.id = k.desa_id WHERE k.aktif AND k.desa_id = ${l.desa} ORDER BY k.urutan, k.nama`
+      : await sql`SELECT k.id, k.kode, k.nama, k.desa_id, d.nama AS nama_desa FROM kelompok k JOIN desa d ON d.id = k.desa_id WHERE k.aktif ORDER BY d.urutan, k.urutan, k.nama`) as Kelompok[];
 }
 
 export async function laporanKelompok(periodeId: number, kelompokId: number): Promise<LapKel> {
@@ -25,7 +36,7 @@ export async function laporanKelompok(periodeId: number, kelompokId: number): Pr
   return r[0] as LapKel;
 }
 
-export async function ringkasanKelompok(p: Periode, k: Kelompok) {
+export async function ringkasanKelompok<K extends { id: number; nama: string }>(p: Periode, k: K) {
   const lk = await laporanKelompok(p.id, k.id);
   const muz = (await sql`SELECT kategori, bentuk, jumlah_so, nominal_uang FROM muzaki WHERE periode_id = ${p.id} AND kelompok_id = ${k.id}`) as MuzakiRingkas[];
   const maal = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id = ${p.id} AND kelompok_id = ${k.id} ORDER BY id`) as MaalRow[];
@@ -33,10 +44,21 @@ export async function ringkasanKelompok(p: Periode, k: Kelompok) {
   return { k, lk, fitrah: hitungFitrah(muz, pct, lk), maal: hitungMaal(maal, pct), pct };
 }
 
-export async function pilihKelompok(lingkup: number | null, param?: string) {
+/** Pilih kelompok. Untuk tingkat daerah: pilih desa dulu (param d), lalu kelompok di desa itu. */
+export async function pilihKelompok(lingkup: Lingkup, param?: string, paramDesa?: string) {
+  if (lingkup.desa == null && lingkup.kelompok == null) {
+    const desas = await daftarDesa();
+    const semua = await daftarKelompok(lingkup);
+    const dariK = semua.find((k) => String(k.id) === param)?.desa_id;
+    const desaDipilih = desas.find((d) => d.id === dariK) ?? desas.find((d) => String(d.id) === paramDesa)
+      ?? desas.find((d) => semua.some((k) => k.desa_id === d.id)) ?? desas[0];
+    const ks = semua.filter((k) => k.desa_id === desaDipilih?.id);
+    const dipilih = ks.find((k) => String(k.id) === param) ?? ks[0];
+    return { ks, dipilih, desas, desaDipilih };
+  }
   const ks = await daftarKelompok(lingkup);
   const dipilih = ks.find((k) => String(k.id) === param) ?? ks[0];
-  return { ks, dipilih };
+  return { ks, dipilih, desas: undefined as Desa[] | undefined, desaDipilih: undefined as Desa | undefined };
 }
 
 /** Boleh mengubah data kelompok? */
@@ -47,11 +69,11 @@ export function bolehUbah(u: { peran: string; kelompok_id: number | null }, p: P
   return false;
 }
 
-export async function ringkasanDesa(p: Periode) {
+export async function ringkasanDesa(p: Periode, desaId: number) {
   const { hitungMaal, persenDesa } = await import("./hitung");
-  const ks = await daftarKelompok(null);
+  const ks = await daftarKelompok({ desa: desaId, kelompok: null });
   const kel = await Promise.all(ks.map((k) => ringkasanKelompok(p, k)));
-  const maalDesaRows = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id=${p.id} AND kelompok_id IS NULL ORDER BY id`) as MaalRow[];
+  const maalDesaRows = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id=${p.id} AND kelompok_id IS NULL AND desa_id=${desaId} ORDER BY id`) as MaalRow[];
   const maalDesa = hitungMaal(maalDesaRows, persenDesa(p));
   const s = (f: (x: (typeof kel)[number]) => number) => kel.reduce((a, x) => a + f(x), 0);
   const fitrah = {
@@ -71,4 +93,34 @@ export async function ringkasanDesa(p: Periode) {
   };
   const amilDesaPool = fitrah.amilDesaRp + maal.amilDesa;
   return { kel, maalDesa, fitrah, maal, amilDesaPool };
+}
+
+/** Rekap tingkat daerah: satu baris per desa (urut sesuai tabel desa). */
+export async function ringkasanDaerah(p: Periode) {
+  const desas = await daftarDesa();
+  const baris = await Promise.all(desas.map(async (d) => {
+    const D = await ringkasanDesa(p, d.id);
+    const muzaki = D.kel.reduce((a, x) => a + x.fitrah.jumlahMuzaki, 0);
+    const beras = D.kel.reduce((a, x) => a + x.fitrah.beras, 0);
+    const uangSo = D.kel.reduce((a, x) => a + x.fitrah.uangSo, 0);
+    const sb = D.fitrah.sbRp + D.maal.sb;
+    const mustahiq = D.maal.mustahiq;
+    const amilDaerah = D.fitrah.amilDaerahRp + D.maal.amilDaerah;
+    return {
+      desa: d, jmlKelompok: D.kel.length, diterima: D.kel.filter((x) => x.lk.status === "diterima").length,
+      kosong: D.kel.length === 0 || (muzaki === 0 && D.maal.total === 0),
+      muzaki, so: D.fitrah.total, beras, uangSo, maal: D.maal.total,
+      sbSo: D.fitrah.sbSo, amilDaerahSo: D.fitrah.amilDaerahSo,
+      sbFitrah: D.fitrah.sbRp, sbMaal: D.maal.sb, sb, mustahiq, amilDaerah, setor: sb + mustahiq + amilDaerah, amilDesa: D.amilDesaPool,
+    };
+  }));
+  type B = (typeof baris)[number];
+  const t = (f: (b: B) => number) => baris.reduce((a, b) => a + f(b), 0);
+  const total = {
+    muzaki: t((b) => b.muzaki), so: t((b) => b.so), beras: t((b) => b.beras), uangSo: t((b) => b.uangSo), maal: t((b) => b.maal),
+    sbSo: t((b) => b.sbSo), amilDaerahSo: t((b) => b.amilDaerahSo), sbFitrah: t((b) => b.sbFitrah), sbMaal: t((b) => b.sbMaal),
+    sb: t((b) => b.sb), mustahiq: t((b) => b.mustahiq), amilDaerah: t((b) => b.amilDaerah), setor: t((b) => b.setor), amilDesa: t((b) => b.amilDesa),
+    melapor: baris.filter((b) => !b.kosong).length,
+  };
+  return { baris, total };
 }

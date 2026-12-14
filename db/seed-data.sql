@@ -1,6 +1,11 @@
 -- Data awal dari workbook Excel zakat 2026 (tanpa akun pengguna)
 
-INSERT INTO kelompok (kode, nama, urutan) VALUES ('LDS','Landungsari',4),('DNY','Dinoyo',3),('CBD','Candi Badut',1),('GSK','Gasek',2),('PPM','PPM NM',5);
+INSERT INTO desa (kode, nama, urutan) VALUES ('CBD','Candi Badut',1),('KLS','Klasman',2),('KMN','Kauman',3),('BRS','Bandung Rejosari',4),('KBT','Kebonsari Timur',5),('KBB','Kebonsari Barat',6);
+-- data lama semuanya milik Desa Candi Badut (id 1); default dicabut lagi di akhir berkas
+ALTER TABLE zakat_maal ALTER COLUMN desa_id SET DEFAULT 1;
+ALTER TABLE amil_desa ALTER COLUMN desa_id SET DEFAULT 1;
+INSERT INTO kelompok (kode, nama, urutan, desa_id) VALUES ('LDS','Landungsari',4,1),('DNY','Dinoyo',3,1),('CBD','Candi Badut',1,1),('GSK','Gasek',2,1),('PPM','PPM NM',5,1);
+INSERT INTO kelompok (kode, nama, urutan, desa_id) VALUES ('JJB','Jalan Jombang',1,2),('KPR','Klasman Pribumi',2,2),('KMH','Klasman Mahasiswa',3,2),('KBS','Karangbesuki',4,2);
 
 INSERT INTO periode (tahun, harga_emas_per_gram, nama_ki_desa) VALUES (2026, 2790000, 'H. Setiyono');
 
@@ -659,3 +664,7 @@ UPDATE mustahiq SET nama = regexp_replace(regexp_replace(nama, '^(bapak|bpk|bp|p
 UPDATE zakat_maal SET nama_muzaki = regexp_replace(regexp_replace(nama_muzaki, '^(bapak|bpk|bp|pak|p)(\.\s*|\s+)', 'P. ', 'i'), '^(ibu|bu|b)(\.\s*|\s+)', 'B. ', 'i');
 UPDATE amil_desa SET nama = regexp_replace(regexp_replace(nama, '^(bapak|bpk|bp|pak|p)(\.\s*|\s+)', 'P. ', 'i'), '^(ibu|bu|b)(\.\s*|\s+)', 'B. ', 'i');
 UPDATE amil_desa SET nama = 'Royan' WHERE nama = 'Mas Royan';
+
+UPDATE desa SET nama_ki_desa = (SELECT nama_ki_desa FROM periode ORDER BY tahun DESC LIMIT 1) WHERE kode = 'CBD';
+ALTER TABLE zakat_maal ALTER COLUMN desa_id DROP DEFAULT;
+ALTER TABLE amil_desa ALTER COLUMN desa_id DROP DEFAULT;

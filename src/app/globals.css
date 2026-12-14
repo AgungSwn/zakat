@@ -49,3 +49,9 @@ body {
 .lencana { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
 
 .isian-manual { background-color: var(--color-amber-50) !important; }
+
+/* Angka rapi: lebar digit seragam, isian uang rata kanan */
+body { font-variant-numeric: tabular-nums; }
+input[inputmode="numeric"], input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+.tabel tr.font-semibold td { border-top-width: 2px; border-top-color: color-mix(in oklab, var(--color-emas-400) 50%, transparent); }
+.tabel td:first-child { white-space: nowrap; }
