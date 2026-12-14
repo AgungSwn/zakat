@@ -54,7 +54,6 @@ function bacaForm(f: FormData, uangPerSo: number) {
   const tglRaw = String(f.get("tanggal_lahir") ?? "").trim();
   const tgl = /^\d{4}-\d{2}-\d{2}$/.test(tglRaw) && tglRaw <= hariIniWIB() ? tglRaw : null;
   const status = String(f.get("status_keluarga"));
-  const bayar = String(f.get("status_bayar"));
   return {
     nama: hurufJudul(String(f.get("nama") ?? "")),
     tgl,
@@ -62,7 +61,6 @@ function bacaForm(f: FormData, uangPerSo: number) {
     umur: tgl ? hitungUmur(tgl, new Date(hariIniWIB() + "T00:00:00")) : umurRaw ? Number(umurRaw) : null,
     kategori: f.get("kategori") === "simpatisan" ? "simpatisan" : "jamaah",
     status: STATUS.includes(status) ? status : "LAINNYA",
-    bayar: BAYAR.some(([b]) => b === bayar) ? bayar : "daftar",
     bentuk, so, nominal,
   };
 }
@@ -81,8 +79,8 @@ async function tambah(f: FormData) {
   const kk = await kkSah(f.get("kk_id"), d.status, kid, p.id);
   await sql`INSERT INTO muzaki (periode_id, kelompok_id, no_urut, nama, tanggal_lahir, umur, kategori, status_keluarga, bentuk, jumlah_so, nominal_uang, status_bayar, kk_id, dibuat_oleh)
     VALUES (${p.id}, ${kid}, (SELECT COALESCE(MAX(no_urut),0)+1 FROM muzaki WHERE periode_id=${p.id} AND kelompok_id=${kid}),
-      ${d.nama}, ${d.tgl}, ${d.umur}, ${d.kategori}, ${d.status}, ${d.bentuk}, ${d.so}, ${d.nominal}, ${d.bayar}, ${kk}, ${u.id})`;
-  await catatLog(u, "tambah_muzaki", { kid, nama: d.nama, bayar: d.bayar });
+      ${d.nama}, ${d.tgl}, ${d.umur}, ${d.kategori}, ${d.status}, ${d.bentuk}, ${d.so}, ${d.nominal}, 'daftar', ${kk}, ${u.id})`;
+  await catatLog(u, "tambah_muzaki", { kid, nama: d.nama });
   revalidatePath("/muzaki");
   redirect(kembali(kid, f) + "&tambah=1");
 }
@@ -95,7 +93,7 @@ async function ubah(f: FormData) {
   const id = Number(f.get("id"));
   const kk = await kkSah(f.get("kk_id"), d.status, kid, p.id, id);
   await sql`UPDATE muzaki SET nama=${d.nama}, tanggal_lahir=${d.tgl}, umur=${d.umur}, kategori=${d.kategori}, status_keluarga=${d.status}, bentuk=${d.bentuk},
-    jumlah_so=${d.so}, nominal_uang=${d.nominal}, status_bayar=${d.bayar}, kk_id=${kk}, diubah_pada=now() WHERE id=${id} AND kelompok_id=${kid} AND periode_id=${p.id}`;
+    jumlah_so=${d.so}, nominal_uang=${d.nominal}, kk_id=${kk}, diubah_pada=now() WHERE id=${id} AND kelompok_id=${kid} AND periode_id=${p.id}`;
   // KK yang berubah jadi bukan KK: lepaskan anggotanya
   if (d.status !== "KK") await sql`UPDATE muzaki SET kk_id=NULL WHERE kk_id=${id}`;
   await catatLog(u, "ubah_muzaki", { id, ...d, kk });
@@ -154,8 +152,6 @@ function FormMuzaki({ m, kid, uangPerSo, aksi, tombol, kks, kkAwal, filterKK }: 
         <select name="bentuk" className="input" defaultValue={m?.bentuk ?? "beras"}><option value="beras">Beras</option><option value="uang">Uang</option></select></div>
       <div className="w-24"><label className="label">Jumlah So'</label><input name="jumlah_so" type="number" step="0.25" min={0.25} className="input" defaultValue={m ? Number(m.jumlah_so) : 1} /></div>
       <div className="lebar-uang"><label className="label">Uang</label><input name="nominal_uang" inputMode="numeric" className="input" placeholder={rupiah(uangPerSo)} defaultValue={titik(m?.nominal_uang)} /></div>
-      <div className="w-28"><label className="label">Status zakat</label>
-        <select name="status_bayar" className="input" defaultValue={m?.status_bayar ?? "daftar"}>{BAYAR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       <div className="w-full"><button className="btn-utama w-full md:w-auto">{tombol}</button></div>
     </form>
   );
@@ -219,7 +215,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
         <details className="kartu" open={semua.length === 0 || !!sp.tambah}>
           <summary className="cursor-pointer font-medium text-tosca-700">+ Tambah muzaki{kkDipilih ? ` ke keluarga ${kkDipilih.nama}` : ""}</summary>
           <div className="mt-3"><FormMuzaki kid={dipilih.id} uangPerSo={lk.uang_per_so} aksi={tambah} tombol="Simpan" kks={kks} kkAwal={kkDipilih?.id} filterKK={filterKK} /></div>
-          <p className="text-xs text-slate-500 mt-2">Muzaki baru berstatus <b>Daftar</b> dan belum dihitung. Ubah ke <b>Titip</b> atau <b>Ikror</b> setelah zakatnya diterima. Jika titipan uang dan nominal dikosongkan, otomatis {rupiah(lk.uang_per_so)} per So'.</p>
+          <p className="text-xs text-slate-500 mt-2">Muzaki baru berstatus <b>Daftar</b> dan belum dihitung. Ubah ke <b>Titip</b> atau <b>Ikror</b> lewat tombol di kolom Aksi setelah zakatnya diterima. Jika titipan uang dan nominal dikosongkan, otomatis {rupiah(lk.uang_per_so)} per So'.</p>
         </details>
       )}
       {edit && sp.edit && (() => {
@@ -255,7 +251,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
         </div>
         <div className="hidden md:block overflow-x-auto">
           <table className="tabel">
-            <thead><tr><th>No</th><th>Nama</th><th>Keluarga</th><th>Status kel.</th><th>Umur</th><th>JM/SP</th><th className="num">Beras</th><th className="num">Uang</th><th className="num">Rp</th><th>Status zakat</th>{edit && <th></th>}</tr></thead>
+            <thead><tr><th>No</th><th>Nama</th><th>Keluarga</th><th>Status kel.</th><th>Umur</th><th>JM/SP</th><th className="num">Beras</th><th className="num">Uang</th><th className="num">Rp</th><th>{edit ? "Aksi" : "Status zakat"}</th></tr></thead>
             <tbody>
               {rows.map((m, i) => (
                 <tr key={m.id} className={m.status_bayar === "daftar" ? "text-slate-500" : `baris-${m.status_bayar}`}>
@@ -268,8 +264,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
                   <td className="num">{m.bentuk === "beras" ? `${angka(Number(m.jumlah_so))} So'` : ""}</td>
                   <td className="num">{m.bentuk === "uang" ? `${angka(Number(m.jumlah_so))} So'` : ""}</td>
                   <td className="num">{m.nominal_uang ? rupiah(m.nominal_uang) : ""}</td>
-                  <td><TombolBayar m={m} kid={dipilih.id} edit={edit} /></td>
-                  {edit && <td><a href={url({ edit: m.id }) + "#ubah"} className="text-tosca-600 text-xs">Ubah</a></td>}
+                  <td className="whitespace-nowrap"><TombolBayar m={m} kid={dipilih.id} edit={edit} />{edit && <a href={url({ edit: m.id }) + "#ubah"} className="text-tosca-600 text-xs ml-2">Ubah</a>}</td>
                 </tr>
               ))}
             </tbody>
