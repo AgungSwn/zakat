@@ -74,3 +74,9 @@ html, body, *, *::before, *::after, input, button, select, option, optgroup, tex
   font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif !important;
 }
 @media print { * { font-family: var(--font-poppins), sans-serif !important; } }
+
+/* Tabel isian rapat: satu baris per data */
+.input-rapat { @apply py-1 px-2; }
+.tabel-isian td { @apply py-1 px-1.5 align-middle; }
+.tabel-isian th { @apply px-1.5; }
+.tabel-isian td:first-child { @apply whitespace-nowrap; }

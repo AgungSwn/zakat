@@ -27,27 +27,43 @@ async function simpanPeriode(f: FormData) {
   redirect("/pengaturan?ok=1");
 }
 
+/** Simpan semua desa sekaligus (isian bernama ki_<id> / nama_<id>). */
 async function simpanDesa(f: FormData) {
   "use server";
   const u = await wajibLogin("admin_desa", "admin_daerah");
-  const did = u.peran === "admin_daerah" ? Number(f.get("did")) : u.desa_id!;
-  const nama = String(f.get("nama") ?? "").trim();
-  await sql`UPDATE desa SET nama_ki_desa=${hurufJudul(String(f.get("ki") ?? "")) || null} WHERE id=${did}`;
-  if (u.peran === "admin_daerah" && nama) await sql`UPDATE desa SET nama=${nama} WHERE id=${did}`;
+  const daerah = u.peran === "admin_daerah";
+  for (const [key, val] of f.entries()) {
+    const m = /^ki_(\d+)$/.exec(key);
+    if (!m) continue;
+    const did = Number(m[1]);
+    if (!daerah && did !== u.desa_id) continue;
+    await sql`UPDATE desa SET nama_ki_desa=${hurufJudul(String(val ?? "")) || null} WHERE id=${did}`;
+    const nama = String(f.get(`nama_${did}`) ?? "").trim();
+    if (daerah && nama) await sql`UPDATE desa SET nama=${nama} WHERE id=${did}`;
+  }
   await catatLog(u, "ubah_desa", Object.fromEntries(f));
   revalidatePath("/", "layout");
+  redirect("/pengaturan?ok=1");
 }
 
+/** Simpan semua kelompok sekaligus (isian nama_<id>, uang_<id>, jual_<id>). */
 async function simpanKelompok(f: FormData) {
   "use server";
   const u = await wajibLogin("admin_desa", "admin_daerah");
   const p = await periodeAktif();
-  const kid = Number(f.get("kid"));
-  if (!(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
-  await sql`UPDATE kelompok SET nama=${String(f.get("nama")).trim()} WHERE id=${kid}`;
-  await sql`UPDATE laporan_kelompok SET uang_per_so=${N(f.get("uang"))}, harga_jual_per_so=${N(f.get("jual"))} WHERE periode_id=${p.id} AND kelompok_id=${kid}`;
+  for (const key of f.keys()) {
+    const m = /^kn_(\d+)$/.exec(key);
+    if (!m) continue;
+    const kid = Number(m[1]);
+    if (!(await bolehLihatKelompok(u, kid))) continue;
+    const nama = String(f.get(`kn_${kid}`) ?? "").trim();
+    if (nama) await sql`UPDATE kelompok SET nama=${nama} WHERE id=${kid}`;
+    await laporanKelompok(p.id, kid);
+    await sql`UPDATE laporan_kelompok SET uang_per_so=${N(f.get(`ku_${kid}`))}, harga_jual_per_so=${N(f.get(`kj_${kid}`))} WHERE periode_id=${p.id} AND kelompok_id=${kid}`;
+  }
   await catatLog(u, "ubah_kelompok", Object.fromEntries(f));
-  revalidatePath("/pengaturan");
+  revalidatePath("/", "layout");
+  redirect("/pengaturan?ok=1");
 }
 
 async function tambahKelompok(f: FormData) {
@@ -170,63 +186,65 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <button className="btn-utama">Simpan aturan</button>
       </form>}
 
-      <section className="kartu space-y-3">
-        <h2 className="font-semibold text-tosca-800">{daerah ? "Desa" : `Desa ${u.nama_desa}`}</h2>
-        <div className="divide-y divide-tosca-100">
-          {ds.map((d) => (
-            <form key={d.id} action={simpanDesa} className="py-2 baris-isian">
-              <input type="hidden" name="did" value={d.id} />
-              <div className="lebar-nama"><label className="label">Nama desa</label>{daerah ? <input name="nama" defaultValue={d.nama} className="input" /> : <div className="py-2 text-sm">{d.nama}</div>}</div>
-              <div className="lebar-nama"><label className="label">Nama KI Desa</label><input name="ki" defaultValue={d.nama_ki_desa ?? ""} className="input" /></div>
-              <button className="btn-garis">Simpan</button>
-            </form>
-          ))}
-        </div>
-      </section>
+      <form action={simpanDesa} className="kartu space-y-3">
+        <div className="flex items-center justify-between gap-2"><h2 className="font-semibold text-tosca-800">{daerah ? "Desa" : `Desa ${u.nama_desa}`}</h2><button className="btn-utama !py-1.5">Simpan semua</button></div>
+        <div className="overflow-x-auto"><table className="tabel tabel-isian">
+          <thead><tr><th className="w-10">No</th><th>Nama desa</th><th>Nama KI Desa</th></tr></thead>
+          <tbody>{ds.map((d, i) => (
+            <tr key={d.id}><td className="text-slate-500">{i + 1}</td>
+              <td>{daerah ? <input name={`nama_${d.id}`} defaultValue={d.nama} className="input input-rapat !w-56" /> : d.nama}</td>
+              <td><input name={`ki_${d.id}`} defaultValue={d.nama_ki_desa ?? ""} placeholder="—" className="input input-rapat !w-64" /></td></tr>
+          ))}</tbody>
+        </table></div>
+      </form>
 
       <section className="kartu space-y-3">
-        <h2 className="font-semibold text-tosca-800">Kelompok</h2>
-        {ks.length === 0 && <p className="text-sm text-slate-500">Belum ada kelompok.</p>}
-        <div className="divide-y divide-tosca-100">
-          {ks.map((k, i) => (
-            <form key={k.id} action={simpanKelompok} className="py-2 baris-isian">
-              <input type="hidden" name="kid" value={k.id} />
-              <div className="lebar-nama"><label className="label">{daerah ? k.nama_desa : "Nama"}</label><input name="nama" defaultValue={k.nama} className="input" /></div>
-              <div className="lebar-uang"><label className="label">Titipan uang / So'</label><input inputMode="numeric" name="uang" defaultValue={titik(lks[i].uang_per_so)} className="input" /></div>
-              <div className="lebar-uang"><label className="label">Harga jual beras / So'</label><input inputMode="numeric" name="jual" defaultValue={titik(lks[i].harga_jual_per_so)} className="input" /></div>
-              <button className="btn-garis">Simpan</button>
-            </form>
-          ))}
-        </div>
-        <form action={tambahKelompok} className="baris-isian">{daerah && <select name="did" className="input lebar-pilih">{dOpt}</select>}<input name="nama" placeholder="Nama kelompok baru" className="input lebar-nama" /><button className="btn-garis whitespace-nowrap">Tambah kelompok</button></form>
+        <form id="f-kelompok" action={simpanKelompok} />
+        <div className="flex items-center justify-between gap-2"><h2 className="font-semibold text-tosca-800">Kelompok</h2>{ks.length > 0 && <button form="f-kelompok" className="btn-utama !py-1.5">Simpan semua</button>}</div>
+        {ks.length === 0 ? <p className="text-sm text-slate-500">Belum ada kelompok.</p> : (
+          <div className="overflow-x-auto"><table className="tabel tabel-isian">
+            <thead><tr><th className="w-10">No</th>{daerah && <th>Desa</th>}<th>Nama kelompok</th><th className="num">Titipan uang / So&apos;</th><th className="num">Harga jual beras / So&apos;</th></tr></thead>
+            <tbody>{ks.map((k, i) => (
+              <tr key={k.id}><td className="text-slate-500">{i + 1}</td>{daerah && <td className="text-slate-500">{k.nama_desa}</td>}
+                <td><input form="f-kelompok" name={`kn_${k.id}`} defaultValue={k.nama} className="input input-rapat !w-56" /></td>
+                <td className="num"><input form="f-kelompok" inputMode="numeric" name={`ku_${k.id}`} defaultValue={titik(lks[i].uang_per_so)} className="input input-rapat !w-28" /></td>
+                <td className="num"><input form="f-kelompok" inputMode="numeric" name={`kj_${k.id}`} defaultValue={titik(lks[i].harga_jual_per_so)} className="input input-rapat !w-28" /></td></tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        <form action={tambahKelompok} className="baris-isian pt-1">{daerah && <select name="did" className="input input-rapat lebar-pilih">{dOpt}</select>}<input name="nama" placeholder="Nama kelompok baru" className="input input-rapat lebar-nama" /><button className="btn-garis !py-1.5 whitespace-nowrap">Tambah kelompok</button></form>
       </section>
 
       <section className="kartu space-y-3">
         <h2 className="font-semibold text-tosca-800">Pengguna</h2>
         <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya). Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa). Kosongkan kata sandi bila tidak ingin mengganti.</p>
-        <div className="divide-y divide-tosca-100">
-          {users.map((x) => (
-            <form key={x.id} action={simpanPengguna} className="py-2 baris-isian !gap-x-2">
-              <input type="hidden" name="id" value={x.id} />
-              <div className="w-28"><label className="label">Username</label><div className="text-sm py-2 font-medium truncate">{x.username}</div></div>
-              <div className="w-full sm:w-36"><label className="label">Desa</label>{daerah ? <select name="desa_id" defaultValue={x.desa_id ?? ""} className="input"><option value="">— daerah</option>{dOpt}</select> : <div className="text-sm py-2">{namaDesa(x.desa_id)}</div>}</div>
-              <div className="w-full sm:w-40"><label className="label">Nama</label><input name="nama" defaultValue={x.nama} className="input" /></div>
-              <div className="w-32"><label className="label">Peran</label><select name="peran" defaultValue={x.peran} className="input">{pOpt}</select></div>
-              <div className="w-full sm:w-36"><label className="label">Kelompok</label><select name="kelompok_id" defaultValue={x.kelompok_id ?? ""} className="input"><option value="">—</option>{kOpt}</select></div>
-              <div className="w-24"><label className="label">Sandi baru</label><input name="password" type="password" className="input" autoComplete="new-password" /></div>
-              <label className="flex items-center gap-1 text-sm pb-2"><input type="checkbox" name="aktif" defaultChecked={x.aktif} /> Aktif</label>
-              <button className="btn-garis">Simpan</button>
-            </form>
-          ))}
-        </div>
+        {users.map((x) => <form key={x.id} id={`f-u${x.id}`} action={simpanPengguna}><input type="hidden" name="id" value={x.id} /></form>)}
+        <div className="overflow-x-auto"><table className="tabel tabel-isian">
+          <thead><tr><th>Username</th>{daerah && <th>Desa</th>}<th>Nama</th><th>Peran</th><th>Kelompok</th><th>Sandi baru</th><th>Aktif</th><th></th></tr></thead>
+          <tbody>{users.map((x) => {
+            const f = `f-u${x.id}`;
+            return (
+              <tr key={x.id}>
+                <td className="font-medium">{x.username}</td>
+                {daerah && <td><select form={f} name="desa_id" defaultValue={x.desa_id ?? ""} className="input input-rapat !w-32"><option value="">— daerah</option>{dOpt}</select></td>}
+                <td><input form={f} name="nama" defaultValue={x.nama} className="input input-rapat !w-36" /></td>
+                <td><select form={f} name="peran" defaultValue={x.peran} className="input input-rapat !w-32">{pOpt}</select></td>
+                <td><select form={f} name="kelompok_id" defaultValue={x.kelompok_id ?? ""} className="input input-rapat !w-36"><option value="">—</option>{kOpt}</select></td>
+                <td><input form={f} name="password" type="password" className="input input-rapat !w-24" autoComplete="new-password" /></td>
+                <td className="text-center"><input form={f} type="checkbox" name="aktif" defaultChecked={x.aktif} /></td>
+                <td><button form={f} className="btn-garis !py-1 !px-3">Simpan</button></td>
+              </tr>
+            );
+          })}</tbody>
+        </table></div>
         <form action={simpanPengguna} className="baris-isian border-t border-tosca-200 pt-3">
-          <div className="w-32"><label className="label">Username baru</label><input name="username" className="input" required /></div>
-          <div className="lebar-nama"><label className="label">Nama</label><input name="nama" className="input" required /></div>
-          <div className="w-36"><label className="label">Peran</label><select name="peran" className="input">{pOpt}</select></div>
-          {daerah && <div className="lebar-pilih"><label className="label">Desa</label><select name="desa_id" className="input"><option value="">— daerah</option>{dOpt}</select></div>}
-          <div className="lebar-pilih"><label className="label">Kelompok</label><select name="kelompok_id" className="input"><option value="">—</option>{kOpt}</select></div>
-          <div className="w-32"><label className="label">Kata sandi</label><input name="password" type="password" className="input" required minLength={5} /></div>
-          <button className="btn-utama">Tambah pengguna</button>
+          <div className="w-32"><label className="label">Username baru</label><input name="username" className="input input-rapat" required /></div>
+          <div className="lebar-nama"><label className="label">Nama</label><input name="nama" className="input input-rapat" required /></div>
+          <div className="w-36"><label className="label">Peran</label><select name="peran" className="input input-rapat">{pOpt}</select></div>
+          {daerah && <div className="w-40"><label className="label">Desa</label><select name="desa_id" className="input input-rapat"><option value="">— daerah</option>{dOpt}</select></div>}
+          <div className="w-44"><label className="label">Kelompok</label><select name="kelompok_id" className="input input-rapat"><option value="">—</option>{kOpt}</select></div>
+          <div className="w-32"><label className="label">Kata sandi</label><input name="password" type="password" className="input input-rapat" required minLength={5} /></div>
+          <button className="btn-utama !py-1.5">Tambah pengguna</button>
         </form>
       </section>
 
