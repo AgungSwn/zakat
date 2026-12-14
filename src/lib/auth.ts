@@ -18,6 +18,10 @@ export type Pengguna = {
 /** Lingkup data: desa null = semua desa (daerah); kelompok null = semua kelompok di lingkup desa. */
 export type Lingkup = { desa: number | null; kelompok: number | null };
 
+/** Nama yang ditampilkan: akun KI desa (imam tanpa kelompok) memakai "Nama KI Desa" dari Pengaturan desa.
+ *  Pakai di query yang menggabungkan pengguna p dengan desa d. */
+export const namaTampil = sql.unsafe("COALESCE(CASE WHEN p.peran = 'imam' AND p.kelompok_id IS NULL THEN NULLIF(TRIM(d.nama_ki_desa), '') END, p.nama) AS nama");
+
 const COOKIE = "zakat_sesi";
 const key = () => new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secret-ganti");
 
@@ -46,7 +50,7 @@ export async function penggunaSaatIni(): Promise<Pengguna | null> {
   try {
     const { payload } = await jwtVerify(token, key());
     const rows = (await sql`
-      SELECT p.id, p.username, p.nama, p.peran, p.kelompok_id, p.desa_id, d.nama AS nama_desa
+      SELECT p.id, p.username, ${namaTampil}, p.peran, p.kelompok_id, p.desa_id, d.nama AS nama_desa
       FROM pengguna p LEFT JOIN desa d ON d.id = p.desa_id
       WHERE p.id = ${payload.uid as number} AND p.aktif`) as Pengguna[];
     return rows[0] ?? null;
