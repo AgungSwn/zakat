@@ -9,9 +9,9 @@ export function IsianLahir({ tgl, umur }: { tgl?: string | null; umur?: number |
   const otomatis = t ? String(hitungUmur(t)) : null;
   return (
     <>
-      <div className="w-40"><label className="label">Tanggal lahir</label>
+      <div><label className="label">Tanggal lahir</label>
         <input name="tanggal_lahir" type="date" className="input" value={t} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setT(e.target.value)} /></div>
-      <div className="w-20"><label className="label">Umur</label>
+      <div><label className="label">Umur {otomatis && <span className="text-tosca-600">(otomatis)</span>}</label>
         <input name="umur" type="number" min={0} max={130} className={`input ${otomatis ? "bg-tosca-50" : ""}`} value={otomatis ?? u} readOnly={!!otomatis}
           placeholder="otomatis" onChange={(e) => setU(e.target.value)} title={otomatis ? "Dihitung dari tanggal lahir" : undefined} /></div>
     </>

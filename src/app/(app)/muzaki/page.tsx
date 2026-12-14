@@ -136,23 +136,35 @@ function PilihanKK({ kks, nilai, kecuali }: { kks: KK[]; nilai?: number | null; 
 function FormMuzaki({ m, kid, uangPerSo, aksi, tombol, kks, kkAwal, filterKK }: {
   m?: Muzaki; kid: number; uangPerSo: number; aksi: (f: FormData) => Promise<void>; tombol: string; kks: KK[]; kkAwal?: number | null; filterKK?: string;
 }) {
+  const Kotak = ({ judul, warna, children }: { judul: string; warna: string; children: React.ReactNode }) => (
+    <fieldset className={`rounded-xl border p-3 ${warna}`}>
+      <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-hijau-800">{judul}</legend>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{children}</div>
+    </fieldset>
+  );
   return (
-    <form action={aksi} className="baris-isian">
+    <form action={aksi} className="space-y-3">
       <input type="hidden" name="kelompok_id" value={kid} />
       {filterKK && <input type="hidden" name="filter_kk" value={filterKK} />}
       {m && <input type="hidden" name="id" value={m.id} />}
-      <div className="w-full sm:w-64"><label className="label">Nama</label><input name="nama" className="input" defaultValue={m?.nama} required autoFocus={!m} /></div>
-      <div className="w-32"><label className="label">Status keluarga</label>
-        <select name="status_keluarga" className="input" defaultValue={m?.status_keluarga ?? (kkAwal ? "ANAK" : "KK")}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></div>
-      <div className="w-full sm:w-64"><label className="label">KK (kepala keluarga)</label><PilihanKK kks={kks} nilai={m ? m.kk_id : kkAwal} kecuali={m?.id} /></div>
-      <IsianLahir tgl={m?.tgl_lahir} umur={m?.umur} />
-      <div className="w-36"><label className="label">Jamaah/Simpatisan</label>
-        <select name="kategori" className="input" defaultValue={m?.kategori ?? "jamaah"}><option value="jamaah">Jamaah</option><option value="simpatisan">Simpatisan</option></select></div>
-      <div className="w-28"><label className="label">Titipan</label>
-        <select name="bentuk" className="input" defaultValue={m?.bentuk ?? "beras"}><option value="beras">Beras</option><option value="uang">Uang</option></select></div>
-      <div className="w-24"><label className="label">Jumlah So'</label><input name="jumlah_so" type="number" step="0.25" min={0.25} className="input" defaultValue={m ? Number(m.jumlah_so) : 1} /></div>
-      <div className="lebar-uang"><label className="label">Uang</label><input name="nominal_uang" inputMode="numeric" className="input" placeholder={rupiah(uangPerSo)} defaultValue={titik(m?.nominal_uang)} /></div>
-      <div className="w-full"><button className="btn-utama w-full md:w-auto">{tombol}</button></div>
+      <Kotak judul="Data diri" warna="border-tosca-200 bg-tosca-50/60">
+        <div className="col-span-2"><label className="label">Nama</label><input name="nama" className="input" defaultValue={m?.nama} required autoFocus={!m} placeholder="Nama lengkap" /></div>
+        <IsianLahir tgl={m?.tgl_lahir} umur={m?.umur} />
+        <div className="col-span-2 md:col-span-1"><label className="label">Jamaah / Simpatisan</label>
+          <select name="kategori" className="input" defaultValue={m?.kategori ?? "jamaah"}><option value="jamaah">Jamaah</option><option value="simpatisan">Simpatisan</option></select></div>
+      </Kotak>
+      <Kotak judul="Keluarga" warna="border-sky-200 bg-sky-50/60">
+        <div><label className="label">Status keluarga</label>
+          <select name="status_keluarga" className="input" defaultValue={m?.status_keluarga ?? (kkAwal ? "ANAK" : "KK")}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div className="col-span-2 md:col-span-3"><label className="label">KK (kepala keluarga)</label><PilihanKK kks={kks} nilai={m ? m.kk_id : kkAwal} kecuali={m?.id} /></div>
+      </Kotak>
+      <Kotak judul="Zakat fitrah" warna="border-amber-200 bg-amber-50/60">
+        <div><label className="label">Titipan</label>
+          <select name="bentuk" className="input" defaultValue={m?.bentuk ?? "beras"}><option value="beras">Beras</option><option value="uang">Uang</option></select></div>
+        <div><label className="label">Jumlah So'</label><input name="jumlah_so" type="number" step="0.25" min={0.25} className="input" defaultValue={m ? Number(m.jumlah_so) : 1} /></div>
+        <div className="col-span-2"><label className="label">Uang (jika titipan uang)</label><input name="nominal_uang" inputMode="numeric" className="input" placeholder={`otomatis ${rupiah(uangPerSo)} / So'`} defaultValue={titik(m?.nominal_uang)} /></div>
+      </Kotak>
+      <div className="flex justify-end"><button className="btn-utama w-full md:w-auto md:px-8">{tombol}</button></div>
     </form>
   );
 }
@@ -215,7 +227,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
         <details className="kartu" open={semua.length === 0 || !!sp.tambah}>
           <summary className="cursor-pointer font-medium text-tosca-700">+ Tambah muzaki{kkDipilih ? ` ke keluarga ${kkDipilih.nama}` : ""}</summary>
           <div className="mt-3"><FormMuzaki kid={dipilih.id} uangPerSo={lk.uang_per_so} aksi={tambah} tombol="Simpan" kks={kks} kkAwal={kkDipilih?.id} filterKK={filterKK} /></div>
-          <p className="text-xs text-slate-500 mt-2">Muzaki baru berstatus <b>Daftar</b> dan belum dihitung. Ubah ke <b>Titip</b> atau <b>Ikror</b> lewat tombol di kolom Aksi setelah zakatnya diterima. Jika titipan uang dan nominal dikosongkan, otomatis {rupiah(lk.uang_per_so)} per So'.</p>
+          <p className="text-xs text-slate-500 mt-2">Muzaki baru berstatus <b>Daftar</b> dan belum dihitung. Ubah ke <b>Titip</b> atau <b>Ikror</b> lewat tombol di kolom Aksi setelah zakatnya diterima.</p>
         </details>
       )}
       {edit && sp.edit && (() => {
