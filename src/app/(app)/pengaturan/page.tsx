@@ -208,7 +208,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           {users.map((x) => (
             <form key={x.id} action={simpanPengguna} className="py-2 baris-isian !gap-x-2">
               <input type="hidden" name="id" value={x.id} />
-              <div className="w-28"><label className="label">Username</label><div className="text-sm py-2 font-mono truncate">{x.username}</div></div>
+              <div className="w-28"><label className="label">Username</label><div className="text-sm py-2 font-medium truncate">{x.username}</div></div>
               <div className="w-full sm:w-36"><label className="label">Desa</label>{daerah ? <select name="desa_id" defaultValue={x.desa_id ?? ""} className="input"><option value="">— daerah</option>{dOpt}</select> : <div className="text-sm py-2">{namaDesa(x.desa_id)}</div>}</div>
               <div className="w-full sm:w-40"><label className="label">Nama</label><input name="nama" defaultValue={x.nama} className="input" /></div>
               <div className="w-32"><label className="label">Peran</label><select name="peran" defaultValue={x.peran} className="input">{pOpt}</select></div>

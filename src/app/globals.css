@@ -19,6 +19,8 @@
   --color-emas-400: #e0b84a;
   --color-emas-500: #d4a017;
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
@@ -66,3 +68,9 @@ input[inputmode="numeric"], input[type="number"] { text-align: right; font-varia
 .akhiran { @apply relative; }
 .akhiran .input { @apply pr-8 text-right; }
 .akhiran > span { @apply pointer-events-none absolute right-3 bottom-2 text-sm text-slate-400; }
+
+/* Semua teks pakai Poppins, tanpa pengecualian (isian, tombol, pilihan, tabel, grafik, cetak) */
+html, body, *, *::before, *::after, input, button, select, option, optgroup, textarea, table, svg, svg text, code, pre, kbd, samp {
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif !important;
+}
+@media print { * { font-family: var(--font-poppins), sans-serif !important; } }
