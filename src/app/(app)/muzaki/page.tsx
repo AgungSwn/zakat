@@ -73,20 +73,20 @@ async function hapus(f: FormData) {
 
 function FormMuzaki({ m, kid, uangPerSo, aksi, tombol }: { m?: Muzaki; kid: number; uangPerSo: number; aksi: (f: FormData) => Promise<void>; tombol: string }) {
   return (
-    <form action={aksi} className="grid grid-cols-2 md:grid-cols-8 gap-2 items-end">
+    <form action={aksi} className="baris-isian">
       <input type="hidden" name="kelompok_id" value={kid} />
       {m && <input type="hidden" name="id" value={m.id} />}
-      <div className="col-span-2 md:col-span-2"><label className="label">Nama</label><input name="nama" className="input" defaultValue={m?.nama} required /></div>
-      <div><label className="label">Umur</label><input name="umur" type="number" min={0} max={130} className="input" defaultValue={m?.umur ?? ""} /></div>
-      <div><label className="label">Jamaah/Simpatisan</label>
+      <div className="w-full sm:w-64"><label className="label">Nama</label><input name="nama" className="input" defaultValue={m?.nama} required /></div>
+      <div className="w-20"><label className="label">Umur</label><input name="umur" type="number" min={0} max={130} className="input" defaultValue={m?.umur ?? ""} /></div>
+      <div className="w-36"><label className="label">Jamaah/Simpatisan</label>
         <select name="kategori" className="input" defaultValue={m?.kategori ?? "jamaah"}><option value="jamaah">Jamaah</option><option value="simpatisan">Simpatisan</option></select></div>
-      <div><label className="label">Status</label>
+      <div className="w-32"><label className="label">Status</label>
         <select name="status_keluarga" className="input" defaultValue={m?.status_keluarga ?? "KK"}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></div>
-      <div><label className="label">Titipan</label>
+      <div className="w-28"><label className="label">Titipan</label>
         <select name="bentuk" className="input" defaultValue={m?.bentuk ?? "beras"}><option value="beras">Beras</option><option value="uang">Uang</option></select></div>
-      <div><label className="label">Jumlah So'</label><input name="jumlah_so" type="number" step="0.25" min={0.25} className="input" defaultValue={m ? Number(m.jumlah_so) : 1} /></div>
-      <div><label className="label">Uang (Rp)</label><input name="nominal_uang" inputMode="numeric" className="input" placeholder={rupiah(uangPerSo)} defaultValue={titik(m?.nominal_uang)} /></div>
-      <div className="col-span-2 md:col-span-8"><button className="btn-utama w-full md:w-auto">{tombol}</button></div>
+      <div className="w-24"><label className="label">Jumlah So'</label><input name="jumlah_so" type="number" step="0.25" min={0.25} className="input" defaultValue={m ? Number(m.jumlah_so) : 1} /></div>
+      <div className="lebar-uang"><label className="label">Uang</label><input name="nominal_uang" inputMode="numeric" className="input" placeholder={rupiah(uangPerSo)} defaultValue={titik(m?.nominal_uang)} /></div>
+      <div className="w-full"><button className="btn-utama w-full md:w-auto">{tombol}</button></div>
     </form>
   );
 }

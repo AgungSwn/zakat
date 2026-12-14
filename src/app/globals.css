@@ -55,3 +55,14 @@ body { font-variant-numeric: tabular-nums; }
 input[inputmode="numeric"], input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
 .tabel tr.font-semibold td { border-top-width: 2px; border-top-color: color-mix(in oklab, var(--color-emas-400) 50%, transparent); }
 .tabel td:first-child { white-space: nowrap; }
+
+/* Isian berukuran proporsional: baris fleksibel, lebar sesuai isi */
+.baris-isian { @apply flex flex-wrap gap-x-3 gap-y-2 items-end; }
+.lebar-persen { @apply w-24; }
+.lebar-angka { @apply w-28; }
+.lebar-uang { @apply w-36; }
+.lebar-nama { @apply w-full sm:w-56; }
+.lebar-pilih { @apply w-full sm:w-48; }
+.akhiran { @apply relative; }
+.akhiran .input { @apply pr-8 text-right; }
+.akhiran > span { @apply pointer-events-none absolute right-3 bottom-2 text-sm text-slate-400; }

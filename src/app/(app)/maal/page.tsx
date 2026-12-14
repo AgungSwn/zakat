@@ -70,11 +70,11 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
         <Stat label="Total maal" nilai={rupiah(h.total)} />
       </div>
       {edit && (
-        <form action={tambah} className="kartu grid grid-cols-2 md:grid-cols-5 gap-2 items-end">
+        <form action={tambah} className="kartu baris-isian">
           {kid && <input type="hidden" name="kelompok_id" value={kid} />}
-          <div className="col-span-2"><label className="label">Nama muzaki</label><input name="nama_muzaki" className="input" required /></div>
-          <div><label className="label">Jenis</label><select name="jenis" className="input">{JENIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-          <div><label className="label">Jumlah (Rp)</label><input name="jumlah" inputMode="numeric" className="input" required /></div>
+          <div className="w-full sm:w-64"><label className="label">Nama muzaki</label><input name="nama_muzaki" className="input" required /></div>
+          <div className="w-44"><label className="label">Jenis</label><select name="jenis" className="input">{JENIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+          <div className="lebar-uang"><label className="label">Jumlah</label><input name="jumlah" inputMode="numeric" className="input" required /></div>
           <button className="btn-utama">Tambah</button>
         </form>
       )}
