@@ -39,6 +39,6 @@ npm run dev
 ```
 
 ## Struktur
-- `db/schema.sql` — tabel. `db/migrasi-*.sql` — perubahan tabel (jalankan di database lama). `db/seed-data.sql` — data dari Excel.
+- `db/schema.sql` — tabel. `db/migrasi-*.sql` — perubahan tabel (jalankan berurutan di database lama; 2026-12-16 menambah tabel `amil`). `db/seed-data.sql` — data dari Excel.
 - `src/lib/hitung.ts` — semua aturan hitung (fitrah, maal, pembulatan).
 - `src/app/(app)/…` — halaman: beranda, muzaki, maal, mustahiq, laporan, desa, amil, pengaturan.
