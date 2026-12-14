@@ -30,7 +30,7 @@ async function simpanPeriode(f: FormData) {
 /** Simpan semua desa sekaligus (isian bernama ki_<id> / nama_<id>). */
 async function simpanDesa(f: FormData) {
   "use server";
-  const u = await wajibLogin("admin_desa", "admin_daerah");
+  const u = await wajibLogin("admin_daerah");
   const daerah = u.peran === "admin_daerah";
   for (const [key, val] of f.entries()) {
     const m = /^ki_(\d+)$/.exec(key);
@@ -49,7 +49,7 @@ async function simpanDesa(f: FormData) {
 /** Simpan semua kelompok sekaligus (isian nama_<id>, uang_<id>, jual_<id>). */
 async function simpanKelompok(f: FormData) {
   "use server";
-  const u = await wajibLogin("admin_desa", "admin_daerah");
+  const u = await wajibLogin("admin_daerah");
   const p = await periodeAktif();
   for (const key of f.keys()) {
     const m = /^kn_(\d+)$/.exec(key);
@@ -68,7 +68,7 @@ async function simpanKelompok(f: FormData) {
 
 async function tambahKelompok(f: FormData) {
   "use server";
-  const u = await wajibLogin("admin_desa", "admin_daerah");
+  const u = await wajibLogin("admin_daerah");
   const nama = String(f.get("nama") ?? "").trim();
   const did = u.peran === "admin_daerah" ? Number(f.get("did")) : u.desa_id!;
   if (!nama || !did) return;
@@ -80,7 +80,7 @@ async function tambahKelompok(f: FormData) {
 
 async function simpanPengguna(f: FormData) {
   "use server";
-  const u = await wajibLogin("admin_desa", "admin_daerah");
+  const u = await wajibLogin("admin_daerah");
   const daerah = u.peran === "admin_daerah";
   const id = f.get("id") ? Number(f.get("id")) : null;
   const peran = String(f.get("peran"));
@@ -137,7 +137,7 @@ async function periodeBaru(f: FormData) {
 const pc = (v: unknown) => Math.round(Number(v) * 10000) / 100;
 
 export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string }> }) {
-  const u = await wajibLogin("admin_desa", "admin_daerah");
+  const u = await wajibLogin("admin_daerah");
   const daerah = u.peran === "admin_daerah";
   const sp = await searchParams;
   const p = await periodeAktif();
