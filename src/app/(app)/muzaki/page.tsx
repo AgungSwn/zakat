@@ -136,43 +136,33 @@ function PilihanKK({ kks, nilai, kecuali }: { kks: KK[]; nilai?: number | null; 
 function FormMuzaki({ m, kid, uangPerSo, aksi, tombol, kks, kkAwal, filterKK }: {
   m?: Muzaki; kid: number; uangPerSo: number; aksi: (f: FormData) => Promise<void>; tombol: string; kks: KK[]; kkAwal?: number | null; filterKK?: string;
 }) {
-  // label di kiri, isian di kanan; di layar lebar dua kolom: kiri data diri & keluarga, kanan zakat fitrah
-  const Kotak = ({ judul, warna, children }: { judul: string; warna: string; children: React.ReactNode }) => (
-    <fieldset className={`rounded-xl border p-3 space-y-2 ${warna}`}>
-      <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-hijau-800">{judul}</legend>
-      {children}
-    </fieldset>
-  );
+  // label di kiri, isian di kanan; bila layar cukup: dua kolom (kiri 5 isian, kanan 4 isian)
   const Baris = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="baris-form"><label className="label-kiri">{label}</label><div>{children}</div></div>
   );
   return (
-    <form action={aksi} className="grid md:grid-cols-2 gap-3 items-start">
+    <form action={aksi} className="space-y-3">
       <input type="hidden" name="kelompok_id" value={kid} />
       {filterKK && <input type="hidden" name="filter_kk" value={filterKK} />}
       {m && <input type="hidden" name="id" value={m.id} />}
-      <div className="space-y-3">
-        <Kotak judul="Data diri" warna="border-tosca-200 bg-tosca-50/60">
+      <div className="grid md:grid-cols-2 gap-x-6 gap-y-2 items-start">
+        <div className="space-y-2 rounded-xl border border-tosca-200 bg-tosca-50/60 p-3">
           <Baris label="Nama"><input name="nama" className="input" defaultValue={m?.nama} required autoFocus={!m} placeholder="Nama lengkap" /></Baris>
           <IsianLahir tgl={m?.tgl_lahir} umur={m?.umur} />
           <Baris label="Jamaah / Simpatisan">
             <select name="kategori" className="input" defaultValue={m?.kategori ?? "jamaah"}><option value="jamaah">Jamaah</option><option value="simpatisan">Simpatisan</option></select></Baris>
-        </Kotak>
-        <Kotak judul="Keluarga" warna="border-sky-200 bg-sky-50/60">
           <Baris label="Status keluarga">
             <select name="status_keluarga" className="input" defaultValue={m?.status_keluarga ?? (kkAwal ? "ANAK" : "KK")}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></Baris>
+        </div>
+        <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
           <Baris label="KK (kepala keluarga)"><PilihanKK kks={kks} nilai={m ? m.kk_id : kkAwal} kecuali={m?.id} /></Baris>
-        </Kotak>
-      </div>
-      <div className="space-y-3">
-        <Kotak judul="Zakat fitrah" warna="border-amber-200 bg-amber-50/60">
           <Baris label="Titipan">
             <select name="bentuk" className="input" defaultValue={m?.bentuk ?? "beras"}><option value="beras">Beras</option><option value="uang">Uang</option></select></Baris>
           <Baris label="Jumlah So'"><input name="jumlah_so" type="number" step="0.25" min={0.25} className="input" defaultValue={m ? Number(m.jumlah_so) : 1} /></Baris>
           <Baris label="Uang"><input name="nominal_uang" inputMode="numeric" className="input" placeholder={`otomatis ${rupiah(uangPerSo)} / So'`} defaultValue={titik(m?.nominal_uang)} /></Baris>
-        </Kotak>
-        <button className="btn-utama w-full">{tombol}</button>
+        </div>
       </div>
+      <div className="flex justify-end"><button className="btn-utama w-full md:w-auto md:px-10">{tombol}</button></div>
     </form>
   );
 }
