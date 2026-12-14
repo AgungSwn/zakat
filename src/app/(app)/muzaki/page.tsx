@@ -261,8 +261,8 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
             <span>Dihitung (titip + ikror): beras {angka(beras)} So' · uang {angka(uangSo)} So' ({rupiah(uang)})</span>
           </div>
         </div>
-        <div className="hidden md:block overflow-x-auto">
-          <table className="tabel">
+        <div className="overflow-x-auto">
+          <table className="tabel tabel-ringkas">
             <thead><tr><th>No</th><th>Nama</th><th>Keluarga</th><th>Status kel.</th><th>Umur</th><th>JM/SP</th><th className="num">Beras</th><th className="num">Uang</th><th className="num">Rp</th><th>{edit ? "Aksi" : "Status zakat"}</th></tr></thead>
             <tbody>
               {rows.map((m, i) => (
@@ -282,19 +282,6 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
             </tbody>
           </table>
         </div>
-        <ul className="md:hidden divide-y divide-tosca-100">
-          {rows.map((m, i) => (
-            <li key={m.id} className="p-3 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0"><div className="font-medium">{i + 1}. {m.nama}</div>
-                  <div className="text-xs text-slate-500">{m.status_keluarga}{m.kk_id ? <> · KK <a href={url({ kk: m.kk_id })} className="text-tosca-700 underline">{m.nama_kk}</a></> : m.status_keluarga === "KK" ? <> · <a href={url({ kk: m.id })} className="text-tosca-700 underline">lihat keluarga</a></> : null} · {m.kategori === "jamaah" ? "Jamaah" : "Simpatisan"}{umurTampil(m) != null ? ` · ${umurTampil(m)} th` : ""}</div></div>
-                <div className="text-right text-sm shrink-0"><span className={`lencana ${m.bentuk === "beras" ? "bg-tosca-100 text-tosca-800" : "bg-amber-100 text-amber-800"}`}>{m.bentuk === "beras" ? "Beras" : "Uang"} {angka(Number(m.jumlah_so))} So'</span>
-                  {m.nominal_uang ? <div className="text-xs text-slate-500">{rupiah(m.nominal_uang)}</div> : null}</div>
-              </div>
-              <div className="flex items-center justify-between gap-2"><TombolBayar m={m} kid={dipilih.id} edit={edit} />{edit && <a href={url({ edit: m.id }) + "#ubah"} className="text-tosca-600 text-xs">Ubah</a>}</div>
-            </li>
-          ))}
-        </ul>
         {rows.length === 0 && <p className="p-6 text-center text-slate-500 text-sm">Belum ada data.</p>}
       </div>
     </>

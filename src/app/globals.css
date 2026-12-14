@@ -101,3 +101,9 @@ main > .kartu:nth-child(6n)   { background-image: linear-gradient(135deg, var(--
 .tabel tbody tr.baris-titip td { background-color: #fff8e6; }
 .tabel tbody tr.baris-ikror td { background-color: #eef8f2; }
 @media print { .kartu, [class*="nuansa-"] { background-image: none !important; } }
+
+/* Tabel ringkas: satu data satu baris, kolom selebar isinya, huruf menyesuaikan layar */
+.tabel-ringkas { width: max-content; min-width: 100%; }
+.tabel-ringkas th, .tabel-ringkas td { white-space: nowrap; padding: 0.3rem 0.55rem; font-size: clamp(11px, 0.55vw + 8px, 13.5px); vertical-align: middle; }
+.tabel-ringkas th { font-size: clamp(10px, 0.45vw + 7px, 12px); }
+.tabel-ringkas .lencana, .tabel-ringkas button { font-size: inherit; }
