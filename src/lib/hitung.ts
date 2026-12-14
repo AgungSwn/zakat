@@ -148,3 +148,11 @@ export const hurufJudul = (s: string) =>
     .replace(/^(bapak|bpk|bp|pak|p)(\.\s*|\s+)/, "P. ")
     .replace(/^(ibu|bu|b)(\.\s*|\s+)/, "B. ")
     .replace(/(^|[\s.\-/(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+
+/** Umur (tahun penuh) pada hari ini dari tanggal lahir "YYYY-MM-DD". */
+export function hitungUmur(tgl: string, kini = new Date()) {
+  const [y, m, d] = tgl.split("-").map(Number);
+  let u = kini.getFullYear() - y;
+  if (kini.getMonth() + 1 < m || (kini.getMonth() + 1 === m && kini.getDate() < d)) u--;
+  return u;
+}

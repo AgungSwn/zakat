@@ -8,6 +8,8 @@ ALTER TABLE muzaki ADD CONSTRAINT muzaki_status_bayar_check CHECK (status_bayar 
 -- Muzaki keluarga menunjuk ke KK-nya (muzaki lain di kelompok yang sama). KK sendiri: NULL.
 ALTER TABLE muzaki ADD COLUMN IF NOT EXISTS kk_id int REFERENCES muzaki(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS muzaki_kk_idx ON muzaki (kk_id);
+-- Tanggal lahir muzaki; umur dihitung otomatis dari sini
+ALTER TABLE muzaki ADD COLUMN IF NOT EXISTS tanggal_lahir date;
 
 -- Mustahiq: catatan penyerahan
 ALTER TABLE mustahiq ADD COLUMN IF NOT EXISTS diserahkan boolean NOT NULL DEFAULT false;
