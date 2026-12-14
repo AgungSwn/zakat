@@ -6,8 +6,8 @@ import bcrypt from "bcryptjs";
 
 const url = process.env.DATABASE_URL;
 const pw = process.env.ADMIN_PASSWORD;
-if (!url || !pw || pw.length < 8) {
-  console.error("Isi DATABASE_URL dan ADMIN_PASSWORD (minimal 8 karakter).");
+if (!url || !pw || pw.length < 5) {
+  console.error("Isi DATABASE_URL dan ADMIN_PASSWORD (minimal 5 karakter).");
   process.exit(1);
 }
 const sql = neon(url);

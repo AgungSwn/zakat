@@ -18,7 +18,7 @@ Alur laporan: Draft → Diajukan (menunggu imam) → Disetujui imam → Diterima
 2. Isi Environment Variables:
    - `DATABASE_URL` — connection string Neon (pooled) dari Neon Console → Connect.
    - `SESSION_SECRET` — string acak minimal 32 karakter.
-3. Deploy.
+3. Deploy. Fungsi server berjalan di Singapura (`sin1`, diatur di `vercel.json`), satu wilayah dengan database Neon (`aws-ap-southeast-1`, Singapura).
 
 Database Neon `zakat-candi-badut` sudah berisi tabel dan data 2026. Untuk membuat database baru dari nol:
 ```

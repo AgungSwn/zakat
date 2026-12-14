@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah } from "@/lib/data";
-import { hitungMaal, persenDariPeriode, persenDesa, rupiah, pctLabel, BAGIAN, LABEL_BAGIAN, type MaalRow } from "@/lib/hitung";
+import { hitungMaal, persenDariPeriode, persenDesa, rupiah, pctLabel, hurufJudul, BAGIAN, LABEL_BAGIAN, type MaalRow } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
 
 const JENIS = [["maal", "Maal"], ["tijaroh", "Tijaroh (dagang)"], ["zuru", "Zuru' (pertanian)"], ["ternak", "Ternak"]];
@@ -23,7 +23,7 @@ async function tambah(f: FormData) {
   const { u, p } = await izin(kid);
   const jumlah = Number(String(f.get("jumlah")).replace(/\D/g, ""));
   const jenis = JENIS.some(([j]) => j === f.get("jenis")) ? String(f.get("jenis")) : "maal";
-  const nama = String(f.get("nama_muzaki") ?? "").trim();
+  const nama = hurufJudul(String(f.get("nama_muzaki") ?? ""));
   if (!nama || !jumlah) return;
   await sql`INSERT INTO zakat_maal (periode_id, kelompok_id, nama_muzaki, jenis, jumlah) VALUES (${p.id}, ${kid}, ${nama}, ${jenis}, ${jumlah})`;
   await catatLog(u, "tambah_maal", { kid, nama, jumlah });

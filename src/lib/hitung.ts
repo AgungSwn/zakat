@@ -121,6 +121,15 @@ export function persenDesa(p: Record<string, unknown>): Persen {
   };
 }
 
-export const rupiah = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
+export const rupiah = (n: number) => Math.round(n).toLocaleString("id-ID");
 export const angka = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 export const pctLabel = (n: number) => `${Math.round(n * 1000) / 10}%`;
+
+/** Huruf kecil kecuali awal kata, sapaan diseragamkan: Bapak/Bp/Bpk/Pak -> "P.", Ibu/Bu -> "B.", Mas/Mbak dihapus (masih bujang).
+ *  "BP. SOETAMTO" -> "P. Soetamto", "ibu.azizah" -> "B. Azizah", "MAS'UD" -> "Mas'ud". */
+export const hurufJudul = (s: string) =>
+  s.trim().replace(/\s+/g, " ").toLowerCase()
+    .replace(/^(mas|mbak|mba|mb)(\.\s*|\s+)/, "")
+    .replace(/^(bapak|bpk|bp|pak|p)(\.\s*|\s+)/, "P. ")
+    .replace(/^(ibu|bu|b)(\.\s*|\s+)/, "B. ")
+    .replace(/(^|[\s.\-/(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());

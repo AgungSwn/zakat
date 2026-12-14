@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
 import { periodeAktif, ringkasanDesa } from "@/lib/data";
-import { rupiah } from "@/lib/hitung";
+import { rupiah, hurufJudul } from "@/lib/hitung";
 import { Peringatan, Stat } from "@/components/ui";
 
 type A = { id: number; nama: string; dibayar: string | null; lunas: boolean };
@@ -12,7 +12,7 @@ async function simpan(f: FormData) {
   const u = await wajibLogin("admin_desa");
   const p = await periodeAktif();
   const id = f.get("id") ? Number(f.get("id")) : null;
-  const nama = String(f.get("nama") ?? "").trim();
+  const nama = hurufJudul(String(f.get("nama") ?? ""));
   const raw = String(f.get("dibayar") ?? "").replace(/\D/g, "");
   const dibayar = raw ? Number(raw) : null;
   const lunas = f.get("lunas") === "on";

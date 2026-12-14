@@ -18,11 +18,14 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   if (await penggunaSaatIni()) redirect("/");
   const { e } = await searchParams;
   return (
-    <main className="min-h-screen grid place-items-center p-4 bg-gradient-to-b from-tosca-100 to-tosca-50">
-      <form action={masuk} className="kartu w-full max-w-sm space-y-4">
+    <main className="min-h-screen grid place-items-center p-4 latar-hijau relative overflow-hidden">
+      <div className="absolute inset-0 pola-gelap" />
+      <div className="absolute -top-32 -right-32 h-96 w-96 rounded-full bg-tosca-300/20 blur-3xl" />
+      <form action={masuk} className="kartu relative w-full max-w-sm space-y-4 !p-6 shadow-2xl">
+        <div className="garis-emas h-1 w-16 rounded-full mx-auto -mt-2" />
         <div className="text-center space-y-1">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-tosca-400 text-white grid place-items-center text-2xl font-bold">Z</div>
-          <h1 className="judul">Zakat Desa Candi Badut</h1>
+          <img src="/logo.png" alt="Logo Zakat" className="mx-auto h-28 w-28" />
+          <h1 className="text-xl font-semibold text-hijau-900">Zakat Desa Candi Badut</h1>
           <p className="text-sm text-slate-500">Masuk untuk mengelola data zakat</p>
         </div>
         {e && <p className="text-sm text-rose-600 bg-rose-50 rounded-xl p-2">Nama pengguna atau kata sandi salah.</p>}

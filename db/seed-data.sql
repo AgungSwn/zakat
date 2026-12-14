@@ -621,3 +621,41 @@ INSERT INTO zakat_maal (periode_id, kelompok_id, nama_muzaki, jenis, jumlah) VAL
 INSERT INTO mustahiq (periode_id, kelompok_id, nama, kategori, bagian_maal_rp) VALUES (1,3,'JUARIYAH',3,675000),(1,3,'FATIMAH',3,675000),(1,3,'UMI NOVIANTI',3,675000),(1,3,'NINIK KASIANI',3,675000),(1,3,'HELENA',2,600000),(1,3,'SRI WAHYUNI',3,675000),(1,3,'LIA NURHAYATI',2,600000),(1,3,'TINA AGUSTINA',2,600000),(1,3,'SOLIKAH',1,525000),(1,3,'SUYATI',2,600000),(1,3,'SUMANTO',2,600000),(1,3,'LILIK AMBARWATI',1,525000),(1,3,'DIAN RAHMAWATI',3,675000),(1,3,'SUSI KUSBANDRIYAH',2,600000),(1,3,'DIAN ANGGRAENI',1,525000),(1,3,'NURUL MUSDALIFAH',1,525000),(1,3,'SUGENG',1,525000),(1,3,'SUGITO',1,525000),(1,4,'BU MUTMAINAH',1,300000),(1,4,'PAK USMAN ALI',1,300000),(1,4,'BU ANI RUDIAWATI',1,300000),(1,4,'PAK BASTIAN',1,300000),(1,4,'PAK SUBANTORO',2,375000),(1,4,'PAK DEDI ASHARI',2,375000),(1,2,'Yeyen',2,225000),(1,2,'Cesa',1,150000),(1,2,'Syarifah',1,150000),(1,2,'Nisha',1,150000),(1,1,'IBU IDA',3,150000),(1,1,'IBU KHUSNUL',2,300000),(1,1,'BAPAK SULISWANTO',1,225000),(1,1,'BAPAK TEGUH',1,150000);
 
 INSERT INTO amil_desa (periode_id, nama, dibayar, lunas) VALUES (1,'Bapak Agung Setiawan',692000,true),(1,'Bapak Ali Agung',692000,true),(1,'Bapak Solikin',691000,true),(1,'Mas Royan',691000,true),(1,'Bapak Aan',691000,true);
+
+-- Koreksi data (14 Des 2026)
+-- 1. Candi Badut: hapus 4 nama ganda (no 214-217)
+DELETE FROM muzaki WHERE kelompok_id=3 AND periode_id=1 AND no_urut BETWEEN 214 AND 217;
+
+-- 2. Candi Badut & Dinoyo: pakai pembulatan otomatis
+UPDATE laporan_kelompok SET kv_sb_daerah=NULL, kv_mustahiq=NULL, kv_amil_kelompok=NULL, kv_amil_desa=NULL, kv_amil_daerah=NULL, rp_sb_daerah=NULL, rp_amil_desa=NULL, rp_amil_daerah=NULL WHERE periode_id=1 AND kelompok_id IN (2,3);
+
+-- 3. PPM NM: data demo sesuai angka Excel (37 So', 23 beras, 14 uang Rp 395.000)
+INSERT INTO muzaki (periode_id,kelompok_id,no_urut,nama,umur,kategori,status_keluarga,bentuk,jumlah_so,nominal_uang) VALUES (1,5,1,'Santri Demo 01',20,'jamaah','ISTRI','beras',1,NULL),(1,5,2,'Santri Demo 02',21,'jamaah','MUDAMUDI','beras',1,NULL),(1,5,3,'Santri Demo 03',15,'jamaah','KK','beras',1,NULL),(1,5,4,'Santri Demo 04',23,'jamaah','KK','beras',1,NULL),(1,5,5,'Santri Demo 05',20,'jamaah','BUJANG','beras',1,NULL),(1,5,6,'Santri Demo 06',15,'jamaah','BUJANG','beras',1,NULL),(1,5,7,'Santri Demo 07',18,'jamaah','KK','beras',1,NULL),(1,5,8,'Santri Demo 08',16,'jamaah','ANAK','beras',1,NULL),(1,5,9,'Santri Demo 09',21,'jamaah','KK','beras',1,NULL),(1,5,10,'Santri Demo 10',18,'jamaah','KK','beras',1,NULL),(1,5,11,'Santri Demo 11',23,'jamaah','ANAK','beras',1,NULL),(1,5,12,'Santri Demo 12',15,'jamaah','BUJANG','beras',1,NULL),(1,5,13,'Santri Demo 13',16,'jamaah','ISTRI','beras',1,NULL),(1,5,14,'Santri Demo 14',25,'jamaah','MUDAMUDI','beras',1,NULL),(1,5,15,'Santri Demo 15',24,'jamaah','KK','beras',1,NULL),(1,5,16,'Santri Demo 16',24,'jamaah','BUJANG','beras',1,NULL),(1,5,17,'Santri Demo 17',21,'jamaah','KK','beras',1,NULL),(1,5,18,'Santri Demo 18',18,'jamaah','KK','beras',1,NULL),(1,5,19,'Santri Demo 19',23,'simpatisan','ISTRI','beras',1,NULL),(1,5,20,'Santri Demo 20',19,'simpatisan','ANAK','beras',1,NULL),(1,5,21,'Santri Demo 21',17,'simpatisan','BUJANG','beras',1,NULL),(1,5,22,'Santri Demo 22',16,'simpatisan','BUJANG','beras',1,NULL),(1,5,23,'Santri Demo 23',19,'simpatisan','BUJANG','beras',1,NULL),(1,5,24,'Santri Demo 24',25,'jamaah','ISTRI','uang',1,30000),(1,5,25,'Santri Demo 25',16,'jamaah','BUJANG','uang',1,30000),(1,5,26,'Santri Demo 26',24,'jamaah','MUDAMUDI','uang',1,30000),(1,5,27,'Santri Demo 27',18,'jamaah','ANAK','uang',1,30000),(1,5,28,'Santri Demo 28',16,'jamaah','BUJANG','uang',1,27500),(1,5,29,'Santri Demo 29',16,'jamaah','BUJANG','uang',1,27500),(1,5,30,'Santri Demo 30',15,'jamaah','BUJANG','uang',1,27500),(1,5,31,'Santri Demo 31',18,'jamaah','ANAK','uang',1,27500),(1,5,32,'Santri Demo 32',25,'jamaah','BUJANG','uang',1,27500),(1,5,33,'Santri Demo 33',21,'jamaah','ANAK','uang',1,27500),(1,5,34,'Santri Demo 34',22,'jamaah','BUJANG','uang',1,27500),(1,5,35,'Santri Demo 35',22,'jamaah','ANAK','uang',1,27500),(1,5,36,'Santri Demo 36',19,'jamaah','ISTRI','uang',1,27500),(1,5,37,'Santri Demo 37',17,'jamaah','MUDAMUDI','uang',1,27500);
+
+INSERT INTO zakat_maal (periode_id, kelompok_id, nama_muzaki, jenis, jumlah) VALUES (1,5,'Muzaki Demo A','maal',10000000),(1,5,'Muzaki Demo B','zuru',20000000);
+
+INSERT INTO mustahiq (periode_id, kelompok_id, nama, kategori) VALUES (1,5,'Mustahiq Demo 1',2),(1,5,'Mustahiq Demo 2',1),(1,5,'Mustahiq Demo 3',3),(1,5,'Mustahiq Demo 4',2);
+
+-- PPM NM: pembulatan dari Excel (16/15/4/1/1 = 37 So')
+UPDATE laporan_kelompok SET kv_sb_daerah=16, kv_mustahiq=15, kv_amil_kelompok=4, kv_amil_desa=1, kv_amil_daerah=1 WHERE periode_id=1 AND kelompok_id=5;
+
+-- Amil desa: sesuaikan jumlah diserahkan dengan bagian setelah koreksi
+UPDATE amil_desa SET dibayar = 797000 WHERE periode_id=1 AND nama IN ('Bapak Agung Setiawan','Bapak Ali Agung','Bapak Solikin');
+UPDATE amil_desa SET dibayar = 796000 WHERE periode_id=1 AND nama IN ('Mas Royan','Bapak Aan');
+
+-- Nama: huruf kecil kecuali awal kata
+CREATE FUNCTION huruf_judul(t text) RETURNS text LANGUAGE plpgsql AS $f$ DECLARE r text := initcap(lower(t)); m text[]; BEGIN IF r IS NULL THEN RETURN NULL; END IF; LOOP m := regexp_match(r, '''([A-Z])'); EXIT WHEN m IS NULL; r := regexp_replace(r, '''' || m[1], '''' || lower(m[1])); END LOOP; RETURN regexp_replace(trim(r), '\s+', ' ', 'g'); END $f$;
+UPDATE muzaki SET nama = huruf_judul(nama);
+UPDATE mustahiq SET nama = huruf_judul(nama);
+UPDATE zakat_maal SET nama_muzaki = huruf_judul(nama_muzaki);
+UPDATE amil_desa SET nama = huruf_judul(nama);
+UPDATE laporan_kelompok SET nama_ki_kelompok = huruf_judul(nama_ki_kelompok);
+UPDATE periode SET nama_ki_desa = huruf_judul(nama_ki_desa);
+DROP FUNCTION huruf_judul(text);
+
+-- Sapaan diseragamkan: Bapak/Bp/Bpk/Pak -> P., Ibu/Bu -> B.
+UPDATE muzaki SET nama = regexp_replace(regexp_replace(nama, '^(bapak|bpk|bp|pak|p)(\.\s*|\s+)', 'P. ', 'i'), '^(ibu|bu|b)(\.\s*|\s+)', 'B. ', 'i');
+UPDATE mustahiq SET nama = regexp_replace(regexp_replace(nama, '^(bapak|bpk|bp|pak|p)(\.\s*|\s+)', 'P. ', 'i'), '^(ibu|bu|b)(\.\s*|\s+)', 'B. ', 'i');
+UPDATE zakat_maal SET nama_muzaki = regexp_replace(regexp_replace(nama_muzaki, '^(bapak|bpk|bp|pak|p)(\.\s*|\s+)', 'P. ', 'i'), '^(ibu|bu|b)(\.\s*|\s+)', 'B. ', 'i');
+UPDATE amil_desa SET nama = regexp_replace(regexp_replace(nama, '^(bapak|bpk|bp|pak|p)(\.\s*|\s+)', 'P. ', 'i'), '^(ibu|bu|b)(\.\s*|\s+)', 'B. ', 'i');
+UPDATE amil_desa SET nama = 'Royan' WHERE nama = 'Mas Royan';

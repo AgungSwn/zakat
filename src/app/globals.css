@@ -11,21 +11,39 @@
   --color-tosca-700: #1f6f67;
   --color-tosca-800: #1d5954;
   --color-tosca-900: #1b4a46;
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --color-hijau-600: #12805b;
+  --color-hijau-700: #11624a;
+  --color-hijau-800: #0f5132;
+  --color-hijau-900: #0b3d27;
+  --color-emas-300: #f0d27a;
+  --color-emas-400: #e0b84a;
+  --color-emas-500: #d4a017;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
 
-body { @apply bg-tosca-50 text-slate-800; }
+body {
+  @apply text-slate-800;
+  background-color: var(--color-tosca-50);
+  background-image: radial-gradient(circle at 100% 0%, rgba(79,198,183,0.18), transparent 45%), radial-gradient(circle at 0% 100%, rgba(212,160,23,0.08), transparent 40%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%232eab9c' stroke-width='1' opacity='0.12'%3E%3Cpath d='M28 6l6.2 15.8L50 28l-15.8 6.2L28 50l-6.2-15.8L6 28l15.8-6.2z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+@utility pola-gelap { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e0b84a' stroke-width='1' opacity='0.18'%3E%3Cpath d='M28 6l6.2 15.8L50 28l-15.8 6.2L28 50l-6.2-15.8L6 28l15.8-6.2z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E"); }
+@utility latar-hijau { background-image: linear-gradient(135deg, var(--color-hijau-900) 0%, var(--color-hijau-700) 55%, #1f8f7a 100%); }
+@utility garis-emas { background: linear-gradient(90deg, var(--color-emas-500), var(--color-emas-300), var(--color-emas-500)); }
 
-.kartu { @apply bg-white rounded-2xl shadow-sm border border-tosca-100 p-4 md:p-5; }
-.judul { @apply text-lg md:text-xl font-semibold text-tosca-800; }
+.kartu { @apply bg-white/95 rounded-2xl border border-tosca-100 p-4 md:p-5 shadow-[0_10px_30px_-18px_rgba(11,61,39,0.35)]; }
+.judul { @apply text-lg md:text-2xl font-semibold text-hijau-900 relative pl-3; }
+.judul::before { content: ""; @apply absolute left-0 top-1 bottom-1 w-1 rounded-full; background: linear-gradient(180deg, var(--color-emas-400), var(--color-emas-500)); }
 .btn { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
-.btn-utama { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 bg-tosca-500 text-white hover:bg-tosca-600; }
+.btn-utama { @apply shadow-md shadow-tosca-500/20 bg-gradient-to-r from-hijau-700 to-tosca-500 hover:from-hijau-800 hover:to-tosca-600 inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 text-white; }
 .btn-garis { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 border border-tosca-300 text-tosca-700 hover:bg-tosca-100; }
 .btn-bahaya { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 border border-rose-200 text-rose-700 hover:bg-rose-50; }
 .input { @apply w-full rounded-xl border border-tosca-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-tosca-300; }
 .label { @apply block text-xs font-medium text-slate-500 mb-1; }
 .tabel { @apply w-full text-sm; }
-.tabel th { @apply text-left font-medium text-tosca-800 bg-tosca-100/70 px-3 py-2 whitespace-nowrap; }
+.tabel th { @apply text-left text-xs uppercase tracking-wide font-semibold text-hijau-800 bg-gradient-to-b from-tosca-50 to-tosca-100 px-3 py-2.5 whitespace-nowrap border-b-2 border-emas-400/50; }
+.tabel tbody tr:nth-child(even) td { @apply bg-tosca-50/50; }
+.tabel tbody tr:hover td { @apply bg-emas-300/15; }
 .tabel td { @apply px-3 py-2 border-t border-tosca-100 align-top; }
 .tabel .num { @apply text-right tabular-nums whitespace-nowrap; }
 .lencana { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }

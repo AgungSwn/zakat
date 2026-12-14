@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah } from "@/lib/data";
-import { angka, rupiah, pctLabel, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
+import { angka, rupiah, pctLabel, hurufJudul, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
 
@@ -22,7 +22,7 @@ async function simpanPembulatan(f: FormData) {
     kv_amil_desa=${v.kv_amil_desa}, kv_amil_daerah=${v.kv_amil_daerah},
     harga_jual_per_so=${num(f.get("harga_jual_per_so")) ?? lk.harga_jual_per_so},
     rp_sb_daerah=${num(f.get("rp_sb"))}, rp_amil_desa=${num(f.get("rp_amil_desa"))}, rp_amil_daerah=${num(f.get("rp_amil_daerah"))},
-    nama_ki_kelompok=${String(f.get("nama_ki") ?? "").trim() || null}
+    nama_ki_kelompok=${hurufJudul(String(f.get("nama_ki") ?? "")) || null}
     WHERE id=${lk.id}`;
   await catatLog(u, "ubah_pembulatan", { kid, ...v });
   revalidatePath("/laporan");

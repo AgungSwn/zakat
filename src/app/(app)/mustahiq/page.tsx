@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah, ringkasanKelompok } from "@/lib/data";
-import { angka, rupiah } from "@/lib/hitung";
+import { angka, rupiah, hurufJudul } from "@/lib/hitung";
 import { PilihKelompok, Peringatan } from "@/components/ui";
 
 const KAT = { 1: "Tanggungan ringan", 2: "Tanggungan sedang", 3: "Tanggungan berat" } as Record<number, string>;
@@ -23,7 +23,7 @@ async function simpan(f: FormData) {
   const kid = Number(f.get("kelompok_id"));
   const { u, p } = await izin(kid);
   const id = f.get("id") ? Number(f.get("id")) : null;
-  const nama = String(f.get("nama") ?? "").trim();
+  const nama = hurufJudul(String(f.get("nama") ?? ""));
   const kat = [1, 2, 3].includes(Number(f.get("kategori"))) ? Number(f.get("kategori")) : 1;
   const so = Number(f.get("bagian_fitrah_so") || 0);
   const rp = Number(String(f.get("bagian_maal_rp") ?? "").replace(/\D/g, "") || 0);

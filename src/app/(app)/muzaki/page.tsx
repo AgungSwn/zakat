@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah } from "@/lib/data";
-import { angka, rupiah } from "@/lib/hitung";
+import { angka, rupiah, hurufJudul } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status } from "@/components/ui";
 
 const STATUS = ["KK", "ISTRI", "SUAMI", "ANAK", "IBU", "AYAH", "MANTU", "CUCU", "ADIK", "BUJANG", "JANDA", "DUDA", "JAMAAH", "MUDAMUDI", "LAINNYA"];
@@ -27,7 +27,7 @@ function bacaForm(f: FormData, uangPerSo: number) {
   const umurRaw = String(f.get("umur") ?? "").trim();
   const status = String(f.get("status_keluarga"));
   return {
-    nama: String(f.get("nama") ?? "").trim().replace(/\s+/g, " "),
+    nama: hurufJudul(String(f.get("nama") ?? "")),
     umur: umurRaw ? Number(umurRaw) : null,
     kategori: f.get("kategori") === "simpatisan" ? "simpatisan" : "jamaah",
     status: STATUS.includes(status) ? status : "LAINNYA",

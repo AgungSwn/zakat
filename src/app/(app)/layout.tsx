@@ -29,20 +29,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const kel = u.kelompok_id ? (await sql`SELECT nama FROM kelompok WHERE id = ${u.kelompok_id}`)[0]?.nama : null;
   return (
     <div className="md:flex min-h-screen">
-      <aside className="hidden md:flex md:w-60 flex-col gap-6 p-4 bg-white border-r border-tosca-100 sticky top-0 h-screen">
-        <div className="flex items-center gap-2">
-          <div className="h-10 w-10 rounded-xl bg-tosca-400 text-white grid place-items-center font-bold">Z</div>
-          <div className="leading-tight"><div className="font-semibold text-tosca-800">Zakat</div><div className="text-xs text-slate-500">Desa Candi Badut</div></div>
+      <aside className="hidden md:flex md:w-64 flex-col gap-6 p-4 latar-hijau text-white sticky top-0 h-screen shrink-0 overflow-hidden">
+        <div className="absolute inset-0 pola-gelap pointer-events-none" />
+        <div className="relative flex items-center gap-3 pb-4 border-b border-white/10">
+          <img src="/logo.png" alt="Logo Zakat" className="h-12 w-12 drop-shadow-lg" />
+          <div className="leading-tight"><div className="font-semibold text-white text-lg">Zakat</div><div className="text-xs text-emas-300">Desa Candi Badut</div></div>
         </div>
-        <Nav items={items} jenis="samping" />
+        <div className="relative flex-1"><Nav items={items} jenis="samping" /></div>
+        <div className="relative rounded-xl bg-white/10 p-3 text-xs text-white/80"><div className="garis-emas h-0.5 w-10 rounded mb-2" />{u.nama}<br /><span className="text-emas-300">{NAMA_PERAN[u.peran]}</span></div>
       </aside>
       <div className="flex-1 min-w-0">
-        <header className="sticky top-0 z-10 bg-tosca-50/90 backdrop-blur border-b border-tosca-100 px-4 md:px-8 py-3 flex items-center justify-between">
-          <div className="md:hidden font-semibold text-tosca-800">Zakat Candi Badut</div>
+        <header className="sticky top-0 z-10 max-md:latar-hijau md:bg-white/70 backdrop-blur border-b border-tosca-100 max-md:border-emas-400/40 px-4 md:px-8 py-3 flex items-center justify-between">
+          <div className="md:hidden flex items-center gap-2 font-semibold text-white"><img src="/logo.png" alt="" className="h-8 w-8" />Zakat Candi Badut</div>
           <div className="hidden md:block text-sm text-slate-500">{NAMA_PERAN[u.peran]}{kel ? ` · ${kel}` : imamDesa ? " · Desa" : ""}</div>
           <form action={keluar} className="flex items-center gap-3">
-            <span className="text-sm text-slate-600 hidden sm:inline">{u.nama}</span>
-            <button className="btn-garis !py-1 !px-3">Keluar</button>
+            <span className="text-sm text-slate-600 hidden md:inline">{u.nama}</span>
+            <button className="btn-garis !py-1 !px-3 max-md:!border-white/40 max-md:!text-white">Keluar</button>
           </form>
         </header>
         <main className="p-4 md:p-8 pb-24 md:pb-8 space-y-4 max-w-6xl">{children}</main>

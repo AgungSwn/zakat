@@ -5,6 +5,7 @@ import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
 import { periodeAktif, daftarKelompok, laporanKelompok } from "@/lib/data";
 import { Peringatan } from "@/components/ui";
+import { hurufJudul } from "@/lib/hitung";
 
 const P = (v: FormDataEntryValue | null) => Number(String(v ?? "0").replace(",", ".")) / 100;
 const N = (v: FormDataEntryValue | null) => Number(String(v ?? "0").replace(/\D/g, "") || 0);
@@ -20,7 +21,7 @@ async function simpanPeriode(f: FormData) {
   await sql`UPDATE periode SET harga_emas_per_gram=${N(f.get("emas"))}, nisab_gram=${Number(f.get("nisab"))}, kadar_maal=${P(f.get("kadar"))},
     pct_sb_daerah=${k[0]}, pct_mustahiq=${k[1]}, pct_amil_kelompok=${k[2]}, pct_amil_desa=${k[3]}, pct_amil_daerah=${k[4]},
     desa_pct_sb_daerah=${d[0]}, desa_pct_mustahiq=${d[1]}, desa_pct_amil_desa=${d[2]}, desa_pct_amil_daerah=${d[3]},
-    nama_ki_desa=${String(f.get("ki") ?? "").trim() || null}, dikunci=${f.get("dikunci") === "on"} WHERE id=${p.id}`;
+    nama_ki_desa=${hurufJudul(String(f.get("ki") ?? "")) || null}, dikunci=${f.get("dikunci") === "on"} WHERE id=${p.id}`;
   await catatLog(u, "ubah_periode", Object.fromEntries(f));
   revalidatePath("/", "layout");
   redirect("/pengaturan?ok=1");
@@ -56,7 +57,7 @@ async function simpanPengguna(f: FormData) {
   const pw = String(f.get("password") ?? "");
   if (!["admin_desa", "kelompok", "imam"].includes(peran)) return;
   if (peran === "kelompok" && !kid) redirect("/pengaturan?e=kel");
-  if (pw && pw.length < 8) redirect("/pengaturan?e=pw");
+  if (pw && pw.length < 5) redirect("/pengaturan?e=pw");
   const hash = pw ? await bcrypt.hash(pw, 10) : null;
   if (id) {
     await sql`UPDATE pengguna SET nama=${String(f.get("nama"))}, peran=${peran}, kelompok_id=${peran === "admin_desa" ? null : kid}, aktif=${f.get("aktif") === "on"},
@@ -100,7 +101,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const ks = await daftarKelompok(null);
   const lks = await Promise.all(ks.map((k) => laporanKelompok(p.id, k.id)));
   const users = (await sql`SELECT id, username, nama, peran, kelompok_id, aktif FROM pengguna ORDER BY peran, kelompok_id NULLS FIRST, username`) as any[];
-  const err = { persen: "Jumlah persentase harus tepat 100%.", kel: "Pengguna kelompok wajib memilih kelompok.", pw: "Kata sandi minimal 8 karakter.", ada: "Periode tahun berikutnya sudah ada." }[sp.e ?? ""];
+  const err = { persen: "Jumlah persentase harus tepat 100%.", kel: "Pengguna kelompok wajib memilih kelompok.", pw: "Kata sandi minimal 5 karakter.", ada: "Periode tahun berikutnya sudah ada." }[sp.e ?? ""];
   const kOpt = <>{ks.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</>;
   return (
     <>
@@ -172,7 +173,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           <div><label className="label">Nama</label><input name="nama" className="input" required /></div>
           <div><label className="label">Peran</label><select name="peran" className="input"><option value="kelompok">Kelompok</option><option value="imam">Imam</option><option value="admin_desa">Admin desa</option></select></div>
           <div><label className="label">Kelompok</label><select name="kelompok_id" className="input"><option value="">— (desa)</option>{kOpt}</select></div>
-          <div><label className="label">Kata sandi</label><input name="password" type="password" className="input" required minLength={8} /></div>
+          <div><label className="label">Kata sandi</label><input name="password" type="password" className="input" required minLength={5} /></div>
           <button className="btn-utama">Tambah pengguna</button>
         </form>
       </section>
