@@ -18,6 +18,15 @@ export function Status({ s }: { s: string }) {
 
 const PIL_AKTIF = "bg-gradient-to-r from-hijau-700 to-tosca-500 text-white border-transparent shadow-md";
 const PIL_BIASA = "bg-white border-tosca-200 text-tosca-800 hover:bg-tosca-100";
+/** Warna lembut bergantian untuk pilihan kelompok yang tidak aktif. */
+const PIL_WARNA = [
+  "bg-tosca-50 border-tosca-200 text-tosca-800 hover:bg-tosca-100",
+  "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100",
+  "bg-sky-50 border-sky-200 text-sky-800 hover:bg-sky-100",
+  "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100",
+  "bg-violet-50 border-violet-200 text-violet-800 hover:bg-violet-100",
+  "bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100",
+];
 
 /** Pilihan kelompok. Bila `desas` diisi (tingkat daerah), tampil pilihan desa dulu, lalu kelompok di desa itu. */
 export function PilihKelompok({ ks, dipilih, path, desas, desaDipilih }: { ks: Kelompok[]; dipilih?: Kelompok; path: string; desas?: { id: number; nama: string }[]; desaDipilih?: { id: number } }) {
@@ -34,8 +43,8 @@ export function PilihKelompok({ ks, dipilih, path, desas, desaDipilih }: { ks: K
       )}
       {(ks.length > 1 || desas) && ks.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-          {ks.map((k) => (
-            <Link key={k.id} href={`${path}?k=${k.id}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${k.id === dipilih?.id ? PIL_AKTIF : PIL_BIASA}`}>
+          {ks.map((k, i) => (
+            <Link key={k.id} href={`${path}?k=${k.id}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${k.id === dipilih?.id ? PIL_AKTIF : PIL_WARNA[i % PIL_WARNA.length]}`}>
               {k.nama}
             </Link>
           ))}
@@ -54,11 +63,16 @@ const AKSEN = {
   hijau: "from-hijau-800 to-hijau-600 text-emas-300",
   emas: "from-emas-500 to-emas-300 text-hijau-900",
   tosca: "from-tosca-600 to-tosca-400 text-white",
+  biru: "from-sky-600 to-sky-400 text-white",
+  ungu: "from-violet-500 to-violet-300 text-white",
+  pink: "from-rose-400 to-pink-300 text-white",
 } as const;
+/** Latar kartu angka: warna lembut sesuai aksen. */
+const NUANSA = { hijau: "nuansa-hijau", emas: "nuansa-emas", tosca: "nuansa-tosca", biru: "nuansa-biru", ungu: "nuansa-ungu", pink: "nuansa-pink" } as const;
 
 export function Stat({ label, nilai, sub, ikon, aksen = "tosca" }: { label: string; nilai: React.ReactNode; sub?: React.ReactNode; ikon?: NamaIkon; aksen?: keyof typeof AKSEN }) {
   return (
-    <div className="kartu !p-4 relative overflow-hidden">
+    <div className={`kartu !p-4 relative overflow-hidden ${NUANSA[aksen]}`}>
       <div className={`absolute -right-6 -top-6 h-20 w-20 rounded-full bg-gradient-to-br opacity-10 ${AKSEN[aksen]}`} />
       <div className="flex items-start gap-3">
         {ikon && <div className={`shrink-0 grid place-items-center h-10 w-10 rounded-xl bg-gradient-to-br shadow-md ${AKSEN[aksen]}`}><Ikon n={ikon} /></div>}

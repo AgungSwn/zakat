@@ -129,6 +129,10 @@ async function periodeBaru(f: FormData) {
     SELECT ${baru.id}, kelompok_id, uang_per_so, harga_jual_per_so, nama_ki_kelompok FROM laporan_kelompok WHERE periode_id=${p.id}`;
   if (salin) await sql`INSERT INTO muzaki (periode_id, kelompok_id, no_urut, nama, umur, kategori, status_keluarga, bentuk, jumlah_so, nominal_uang)
     SELECT ${baru.id}, kelompok_id, no_urut, nama, CASE WHEN umur IS NULL THEN NULL ELSE umur+1 END, kategori, status_keluarga, bentuk, jumlah_so, nominal_uang FROM muzaki WHERE periode_id=${p.id}`;
+  // salinan mulai dari status Daftar; hubungan KK ikut disalin lewat no_urut
+  if (salin) await sql`UPDATE muzaki n SET kk_id = nk.id FROM muzaki o, muzaki ok, muzaki nk
+    WHERE n.periode_id=${baru.id} AND o.periode_id=${p.id} AND o.kelompok_id=n.kelompok_id AND o.no_urut=n.no_urut
+      AND ok.id=o.kk_id AND nk.periode_id=${baru.id} AND nk.kelompok_id=ok.kelompok_id AND nk.no_urut=ok.no_urut`;
   await sql`UPDATE periode SET dikunci = true WHERE id=${p.id}`;
   await catatLog(u, "periode_baru", { tahun, salin });
   revalidatePath("/", "layout");

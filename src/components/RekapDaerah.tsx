@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ringkasanDaerah, type Periode } from "@/lib/data";
+import { ringkasanDaerah, semuaSetoran, type Periode, type Setoran } from "@/lib/data";
 import { angka, rupiah } from "@/lib/hitung";
 import { Stat } from "@/components/ui";
 import { Ikon } from "@/components/Ikon";
@@ -7,13 +7,18 @@ import { Ikon } from "@/components/Ikon";
 /** Rekap tingkat daerah: 6 desa dulu, klik desa untuk melihat kelompoknya. */
 export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?: boolean }) {
   const { baris, total: T } = await ringkasanDaerah(p);
+  const setoran = await semuaSetoran(p);
+  const st = (id: number) => setoran.find((x) => x.desa_id === id);
+  const sudahTerima = setoran.filter((x) => x.status === "diterima").reduce((a, x) => a + Number(x.jumlah), 0);
+  const nDiterima = setoran.filter((x) => x.status === "diterima").length;
+  const nMenunggu = setoran.filter((x) => x.status === "disetor").length;
   return (
     <>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat ikon="dokumen" aksen="hijau" label="Total setor ke daerah" nilai={rupiah(T.setor)} sub={`${T.melapor} dari ${baris.length} desa ada data`} />
+        <Stat ikon="dokumen" aksen="hijau" label="Setoran diterima daerah" nilai={rupiah(sudahTerima)} sub={`dari ${rupiah(T.setor)} · ${nDiterima} desa diterima${nMenunggu ? `, ${nMenunggu} menunggu` : ""}`} />
         <Stat ikon="koin" aksen="emas" label="Sabilillah (SB daerah)" nilai={rupiah(T.sb)} sub={`fitrah ${angka(T.sbSo)} So'`} />
         <Stat ikon="tangan" aksen="tosca" label="Mustahiq maal 45%" nilai={rupiah(T.mustahiq)} />
-        <Stat ikon="amil" aksen="hijau" label="Amil daerah" nilai={rupiah(T.amilDaerah)} sub={`fitrah ${angka(T.amilDaerahSo)} So'`} />
+        <Stat ikon="amil" aksen="ungu" label="Amil daerah" nilai={rupiah(T.amilDaerah)} sub={`fitrah ${angka(T.amilDaerahSo)} So'`} />
       </div>
 
       <section className="space-y-2">
@@ -28,7 +33,7 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
                   <div className="min-w-0"><div className="font-semibold text-hijau-900 truncate">Desa {b.desa.nama}</div>
                     <div className="text-xs text-slate-500">{b.jmlKelompok ? `${b.jmlKelompok} kelompok · ${b.diterima} laporan diterima` : "Belum ada kelompok"}</div></div>
                 </div>
-                <span className="text-tosca-600 text-lg">›</span>
+                <span className="flex items-center gap-1"><LencanaSetoran s={st(b.desa.id)} /><span className="text-tosca-600 text-lg">›</span></span>
               </div>
               {b.kosong ? (
                 <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-500 text-center">Belum ada data</div>
@@ -65,21 +70,28 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
           <section className="kartu space-y-2">
             <h2 className="font-semibold text-hijau-900">Setoran ke daerah per desa</h2>
             <div className="overflow-x-auto"><table className="tabel">
-              <thead><tr><th>Desa</th><th className="num">SB fitrah</th><th className="num">SB maal</th><th className="num">Sabilillah</th><th className="num">Mustahiq maal</th><th className="num">Amil daerah</th><th className="num">Total setor</th></tr></thead>
+              <thead><tr><th>Desa</th><th className="num">SB fitrah</th><th className="num">SB maal</th><th className="num">Sabilillah</th><th className="num">Mustahiq maal</th><th className="num">Amil daerah</th><th className="num">Total setor</th><th>Status setoran</th></tr></thead>
               <tbody>
                 {baris.map((b) => (
                   <tr key={b.desa.id}><td>{b.desa.nama}</td>
                     {b.kosong ? <td colSpan={6} className="text-slate-400 text-center">Belum ada data</td> : <>
                       <td className="num">{rupiah(b.sbFitrah)}</td><td className="num">{rupiah(b.sbMaal)}</td><td className="num">{rupiah(b.sb)}</td>
-                      <td className="num">{rupiah(b.mustahiq)}</td><td className="num">{rupiah(b.amilDaerah)}</td><td className="num font-semibold">{rupiah(b.setor)}</td></>}</tr>
+                      <td className="num">{rupiah(b.mustahiq)}</td><td className="num">{rupiah(b.amilDaerah)}</td><td className="num font-semibold">{rupiah(b.setor)}</td></>}
+                    <td><Link href={`/desa?d=${b.desa.id}`}><LencanaSetoran s={st(b.desa.id)} panjang /></Link></td></tr>
                 ))}
-                <tr className="font-semibold bg-tosca-50"><td>Jumlah</td><td className="num">{rupiah(T.sbFitrah)}</td><td className="num">{rupiah(T.sbMaal)}</td><td className="num">{rupiah(T.sb)}</td><td className="num">{rupiah(T.mustahiq)}</td><td className="num">{rupiah(T.amilDaerah)}</td><td className="num">{rupiah(T.setor)}</td></tr>
+                <tr className="font-semibold bg-tosca-50"><td>Jumlah</td><td className="num">{rupiah(T.sbFitrah)}</td><td className="num">{rupiah(T.sbMaal)}</td><td className="num">{rupiah(T.sb)}</td><td className="num">{rupiah(T.mustahiq)}</td><td className="num">{rupiah(T.amilDaerah)}</td><td className="num">{rupiah(T.setor)}</td><td>{nDiterima} diterima</td></tr>
               </tbody>
             </table></div>
-            <p className="text-xs text-slate-500">Sabilillah = SB daerah dari zakat fitrah (dijual per So&apos;) dan zakat maal. Total setor = Sabilillah + mustahiq maal 45% + amil daerah.</p>
+            <p className="text-xs text-slate-500">Sabilillah = SB daerah dari zakat fitrah (dijual per So&apos;) dan zakat maal. Total setor = Sabilillah + mustahiq maal 45% + amil daerah. Klik status untuk menerima setoran di halaman desa.</p>
           </section>
         </>
       )}
     </>
   );
+}
+
+function LencanaSetoran({ s, panjang = false }: { s?: Setoran; panjang?: boolean }) {
+  if (s?.status === "diterima") return <span className="lencana bg-hijau-800 text-emas-300">{panjang ? "✓ Diterima" : "✓"}</span>;
+  if (s) return <span className="lencana bg-amber-100 text-amber-800">{panjang ? `Disetor ${rupiah(Number(s.jumlah))}` : "Disetor"}</span>;
+  return panjang ? <span className="lencana bg-slate-100 text-slate-500">Belum setor</span> : null;
 }

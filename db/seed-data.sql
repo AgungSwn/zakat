@@ -668,3 +668,7 @@ UPDATE amil_desa SET nama = 'Royan' WHERE nama = 'Mas Royan';
 UPDATE desa SET nama_ki_desa = (SELECT nama_ki_desa FROM periode ORDER BY tahun DESC LIMIT 1) WHERE kode = 'CBD';
 ALTER TABLE zakat_maal ALTER COLUMN desa_id DROP DEFAULT;
 ALTER TABLE amil_desa ALTER COLUMN desa_id DROP DEFAULT;
+
+-- data Excel sudah terkumpul: status zakat Ikror, dan anggota keluarga menunjuk KK terdekat di atasnya
+UPDATE muzaki SET status_bayar='ikror' WHERE status_bayar='daftar';
+UPDATE muzaki m SET kk_id = (SELECT k.id FROM muzaki k WHERE k.periode_id=m.periode_id AND k.kelompok_id=m.kelompok_id AND k.status_keluarga='KK' AND k.no_urut < m.no_urut ORDER BY k.no_urut DESC LIMIT 1) WHERE m.kk_id IS NULL AND m.status_keluarga IN ('ISTRI','SUAMI','ANAK','IBU','AYAH','MANTU','CUCU','ADIK');
