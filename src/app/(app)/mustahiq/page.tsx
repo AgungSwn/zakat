@@ -28,20 +28,23 @@ async function desaKelompok(kid: number) {
 
 /**
  * Saran bagian tiap mustahiq, dibagi adil berdasarkan tanggungan (bobot 1 ringan, 2 sedang, 3 berat).
- * Fitrah: hak mustahiq kelompok, kelipatan 0,25 So'. Maal: hak mustahiq maal desa dibagi ke semua mustahiq desa, kelipatan Rp 1.000.
+ * Fitrah: hak mustahiq kelompok, kelipatan 0,25 So'.
+ * Maal: hak mustahiq dari maal kelompok dibagi ke mustahiq kelompok itu; maal yang langsung ke desa dibagi ke semua mustahiq desa.
+ * Keduanya kelipatan Rp 1.000.
  */
 async function saranBagian(p: Periode, k: Kelompok) {
-  const { fitrah } = await ringkasanKelompok(p, k);
+  const { fitrah, maal } = await ringkasanKelompok(p, k);
   const D = await ringkasanDesa(p, k.desa_id);
   const kel = (await sql`SELECT id, kategori FROM mustahiq WHERE periode_id=${p.id} AND kelompok_id=${k.id} ORDER BY lower(nama), id`) as { id: number; kategori: number }[];
   const desa = (await sql`SELECT m.id, m.kategori FROM mustahiq m JOIN kelompok k ON k.id=m.kelompok_id
     WHERE m.periode_id=${p.id} AND k.desa_id=${k.desa_id} ORDER BY k.urutan, k.id, lower(m.nama), m.id`) as { id: number; kategori: number }[];
   const so = bagiAdil(fitrah.konversi.mustahiq, kel.map((m) => m.kategori), 0.25);
-  const rp = bagiAdil(D.maal.mustahiq, desa.map((m) => m.kategori), 1000);
+  const rpKel = bagiAdil(maal.sum.mustahiq, kel.map((m) => m.kategori), 1000);
+  const rpDesa = bagiAdil(D.maalDesa.sum.mustahiq, desa.map((m) => m.kategori), 1000);
   const saran = new Map<number, { so: number; rp: number }>();
-  kel.forEach((m, i) => saran.set(m.id, { so: so[i], rp: 0 }));
-  desa.forEach((m, i) => { const x = saran.get(m.id); if (x) x.rp = rp[i]; });
-  return { saran, hakMaalDesa: D.maal.mustahiq, nDesa: desa.length };
+  kel.forEach((m, i) => saran.set(m.id, { so: so[i], rp: rpKel[i] }));
+  desa.forEach((m, i) => { const x = saran.get(m.id); if (x) x.rp += rpDesa[i]; });
+  return { saran, hakMaalKel: maal.sum.mustahiq, hakMaalDesa: D.maalDesa.sum.mustahiq, nDesa: desa.length };
 }
 
 async function izin(kid: number) {
@@ -125,7 +128,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
   const pas = Math.abs(totSo - hak) < 0.001;
   const sudah = rows.filter((r) => r.diserahkan).length;
   const kid = dipilih.id;
-  const { saran, hakMaalDesa, nDesa } = await saranBagian(p, dipilih);
+  const { saran, hakMaalKel, hakMaalDesa, nDesa } = await saranBagian(p, dipilih);
   const beda = (m: M) => { const x = saran.get(m.id)!; return { so: Math.abs(Number(m.bagian_fitrah_so) - x.so) > 0.001, rp: Number(m.bagian_maal_rp) !== x.rp }; };
   const adaBedaSo = rows.some((m) => beda(m).so), adaBedaRp = rows.some((m) => beda(m).rp);
   const Saran = ({ teks, sama }: { teks: string; sama: boolean }) =>
@@ -148,7 +151,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
         <div className="kartu nuansa-biru flex flex-wrap items-center gap-3 text-sm">
           <div className="flex-1 min-w-60">
             <b>Saran pembagian adil berdasarkan tanggungan.</b> Ringan dapat 1 bagian, sedang 2 bagian, berat 3 bagian.
-            Fitrah dari hak mustahiq kelompok ({angka(hak)} So&apos;), maal dari hak mustahiq maal desa ({rupiah(hakMaalDesa)} untuk {nDesa} mustahiq se-desa).
+            Fitrah dari hak mustahiq kelompok ({angka(hak)} So&apos;). Maal dari hak mustahiq maal kelompok ({rupiah(hakMaalKel)}){hakMaalDesa > 0 && <>, ditambah maal yang langsung ke desa ({rupiah(hakMaalDesa)}) yang dibagi ke {nDesa} mustahiq se-desa</>}.
             Angka saran tetap bisa diubah per orang.
           </div>
           <form action={isiSaran} className="flex gap-2"><input type="hidden" name="kelompok_id" value={kid} />
@@ -212,7 +215,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
         </table>
         {rows.length === 0 && !edit && <p className="p-6 text-center text-slate-500 text-sm">Belum ada mustahiq.</p>}
       </div>
-      <p className="text-xs text-slate-500">Tanggungan: 1 ringan, 2 sedang, 3 berat. Bagian maal per mustahiq ditetapkan desa dari hak mustahiq maal desa.</p>
+      <p className="text-xs text-slate-500">Tanggungan: 1 ringan, 2 sedang, 3 berat. Bagian maal per mustahiq: dari maal kelompoknya sendiri, ditambah bagian dari maal yang langsung ke desa.</p>
     </>
   );
 }
