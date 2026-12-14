@@ -22,8 +22,7 @@ async function simpanPembulatan(f: FormData) {
     kv_amil_desa=${v.kv_amil_desa}, kv_amil_daerah=${v.kv_amil_daerah},
     harga_jual_per_so=${num(f.get("harga_jual_per_so")) ?? lk.harga_jual_per_so},
     uang_per_so=${num(f.get("uang_per_so")) ?? lk.uang_per_so},
-    rp_sb_daerah=${num(f.get("rp_sb"))}, rp_amil_desa=${num(f.get("rp_amil_desa"))}, rp_amil_daerah=${num(f.get("rp_amil_daerah"))},
-    nama_ki_kelompok=${hurufJudul(String(f.get("nama_ki") ?? "")) || null}
+    rp_sb_daerah=${num(f.get("rp_sb"))}, rp_amil_desa=${num(f.get("rp_amil_desa"))}, rp_amil_daerah=${num(f.get("rp_amil_daerah"))}
     WHERE id=${lk.id}`;
   await catatLog(u, "ubah_pembulatan", { kid, ...v });
   revalidatePath("/laporan");
@@ -139,7 +138,6 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
               <div className="lebar-uang"><label className="label whitespace-nowrap">SB daerah (opsional)</label><input inputMode="numeric" name="rp_sb" defaultValue={titik(lk.rp_sb_daerah)} placeholder={rupiah(F.konversi.sb * lk.harga_jual_per_so)} className="input isian-manual" /></div>
               <div className="lebar-uang"><label className="label whitespace-nowrap">amil desa (opsional)</label><input inputMode="numeric" name="rp_amil_desa" defaultValue={titik(lk.rp_amil_desa)} placeholder={rupiah(F.konversi.amilDesa * lk.harga_jual_per_so)} className="input isian-manual" /></div>
               <div className="lebar-uang"><label className="label whitespace-nowrap">amil daerah (opsional)</label><input inputMode="numeric" name="rp_amil_daerah" defaultValue={titik(lk.rp_amil_daerah)} placeholder={rupiah(F.konversi.amilDaerah * lk.harga_jual_per_so)} className="input isian-manual" /></div>
-              <div className="lebar-nama"><label className="label">Nama KI kelompok</label><input name="nama_ki" defaultValue={lk.nama_ki_kelompok ?? ""} className="input" /></div>
               <div className="w-full flex flex-wrap gap-2 items-center">
                 <button className="btn-utama">Simpan pembulatan</button>
                 {(F.adaManual || F.rpManual) && <button formAction={pakaiOtomatis} className="btn-garis">Pakai hitungan otomatis</button>}

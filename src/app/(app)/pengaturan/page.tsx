@@ -49,6 +49,23 @@ async function simpanDesa(f: FormData) {
   redirect("/pengaturan?tab=desa&ok=1");
 }
 
+/** Nama KI (imam) tiap kelompok, diatur admin daerah seperti Nama KI Desa. */
+async function simpanKiKelompok(f: FormData) {
+  "use server";
+  const u = await wajibLogin("admin_daerah");
+  const p = await periodeAktif();
+  for (const [key, val] of f.entries()) {
+    const m = /^kik_(\d+)$/.exec(key);
+    if (!m) continue;
+    const kid = Number(m[1]);
+    await laporanKelompok(p.id, kid);
+    await sql`UPDATE laporan_kelompok SET nama_ki_kelompok=${hurufJudul(String(val ?? "")) || null} WHERE periode_id=${p.id} AND kelompok_id=${kid}`;
+  }
+  await catatLog(u, "ubah_ki_kelompok", Object.fromEntries(f));
+  revalidatePath("/", "layout");
+  redirect("/pengaturan?tab=kelompok&ok=1");
+}
+
 async function tambahKelompok(f: FormData) {
   "use server";
   const u = await wajibLogin("admin_daerah");
@@ -192,24 +209,26 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
       </form>}
 
       {tab === "kelompok" && <section className="kartu space-y-3">
-        <h2 className="font-semibold text-tosca-800">Kelompok</h2>
+        <form id="f-ki-kelompok" action={simpanKiKelompok} />
+        <div className="flex items-center justify-between gap-2"><h2 className="font-semibold text-tosca-800">Kelompok</h2>{ks.length > 0 && <button form="f-ki-kelompok" className="btn-utama !py-1.5">Simpan nama KI</button>}</div>
         {ks.length === 0 ? <p className="text-sm text-slate-500">Belum ada kelompok.</p> : (
           <div className="overflow-x-auto"><table className="tabel">
-            <thead><tr><th className="w-10">No</th><th>Kelompok</th>{daerah && <th>Desa</th>}<th className="num">Titipan uang / So&apos;</th><th className="num">Harga jual beras / So&apos;</th></tr></thead>
+            <thead><tr><th className="w-10">No</th><th>Kelompok</th>{daerah && <th>Desa</th>}<th>Nama KI Kelompok</th><th className="num">Titipan uang / So&apos;</th><th className="num">Harga jual beras / So&apos;</th></tr></thead>
             <tbody>{ks.map((k, i) => (
               <tr key={k.id}><td className="text-slate-500">{i + 1}</td><td className="font-medium">{k.nama}</td>{daerah && <td className="text-slate-500">{k.nama_desa}</td>}
+                <td><input form="f-ki-kelompok" name={`kik_${k.id}`} defaultValue={lks[i].nama_ki_kelompok ?? ""} placeholder="—" className="input input-rapat !w-56" /></td>
                 <td className="num text-slate-600">{titik(lks[i].uang_per_so)}</td>
                 <td className="num text-slate-600">{titik(lks[i].harga_jual_per_so)}</td></tr>
             ))}</tbody>
           </table></div>
         )}
-        <p className="text-xs text-slate-500">Semua angka di tabel ini otomatis dan tidak bisa diubah dari daerah. Titipan uang dan harga jual beras per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok.</p>
+        <p className="text-xs text-slate-500">Nama KI kelompok diatur di sini oleh admin daerah, dan jadi nama akun imam kelompok itu (seperti KI desa). Angka di tabel otomatis dan tidak bisa diubah dari daerah: titipan uang dan harga jual beras per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok.</p>
         <form action={tambahKelompok} className="baris-isian pt-1">{daerah && <select name="did" className="input input-rapat lebar-pilih">{dOpt}</select>}<input name="nama" placeholder="Nama kelompok baru" className="input input-rapat lebar-nama" /><button className="btn-garis !py-1.5 whitespace-nowrap">Tambah kelompok</button></form>
       </section>}
 
       {tab === "pengguna" && <section className="kartu space-y-3">
         <h2 className="font-semibold text-tosca-800">Pengguna</h2>
-        <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya). Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa); namanya mengikuti Nama KI Desa di tabel Desa di atas. Kosongkan kata sandi bila tidak ingin mengganti.</p>
+        <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya); namanya mengikuti Nama KI Kelompok di tab Kelompok. Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa); namanya mengikuti Nama KI Desa di tab Desa. Kosongkan kata sandi bila tidak ingin mengganti.</p>
         {users.map((x) => <form key={x.id} id={`f-u${x.id}`} action={simpanPengguna}><input type="hidden" name="id" value={x.id} /></form>)}
         <div className="overflow-x-auto"><table className="tabel tabel-isian">
           <thead><tr><th>Username</th>{daerah && <th>Desa</th>}<th>Nama</th><th>Peran</th><th>Kelompok</th><th>Sandi baru</th><th>Aktif</th><th></th></tr></thead>
@@ -219,8 +238,8 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
               <tr key={x.id}>
                 <td className="font-medium">{x.username}</td>
                 {daerah && <td><select form={f} name="desa_id" defaultValue={x.desa_id ?? ""} className="input input-rapat !w-32"><option value="">— daerah</option>{dOpt}</select></td>}
-                <td>{x.peran === "imam" && x.kelompok_id == null
-                  ? <span className="inline-block w-36 text-slate-600" title="KI Desa: nama diambil dari Nama KI Desa di tabel Desa">{x.nama}</span>
+                <td>{x.peran === "imam"
+                  ? <span className="inline-block w-36 text-slate-600" title="Nama imam diambil dari Nama KI Desa / Nama KI Kelompok">{x.nama}</span>
                   : <input form={f} name="nama" defaultValue={x.nama} className="input input-rapat !w-36" />}</td>
                 <td><select form={f} name="peran" defaultValue={x.peran} className="input input-rapat !w-32">{pOpt}</select></td>
                 <td><select form={f} name="kelompok_id" defaultValue={x.kelompok_id ?? ""} className="input input-rapat !w-36"><option value="">—</option>{kOpt}</select></td>
