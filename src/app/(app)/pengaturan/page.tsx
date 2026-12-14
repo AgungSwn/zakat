@@ -100,7 +100,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const p = await periodeAktif();
   const ks = await daftarKelompok(null);
   const lks = await Promise.all(ks.map((k) => laporanKelompok(p.id, k.id)));
-  const users = (await sql`SELECT id, username, nama, peran, kelompok_id, aktif FROM pengguna ORDER BY peran, kelompok_id NULLS FIRST, username`) as any[];
+  const users = (await sql`SELECT id, username, nama, peran, kelompok_id, aktif FROM pengguna p ORDER BY peran, (SELECT urutan FROM kelompok k WHERE k.id = p.kelompok_id) NULLS FIRST, username`) as any[];
   const err = { persen: "Jumlah persentase harus tepat 100%.", kel: "Pengguna kelompok wajib memilih kelompok.", pw: "Kata sandi minimal 5 karakter.", ada: "Periode tahun berikutnya sudah ada." }[sp.e ?? ""];
   const kOpt = <>{ks.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</>;
   return (

@@ -1,6 +1,6 @@
 -- Data awal dari workbook Excel zakat 2026 (tanpa akun pengguna)
 
-INSERT INTO kelompok (kode, nama, urutan) VALUES ('LDS','Landungsari',1),('DNY','Dinoyo',2),('CBD','Candi Badut',3),('GSK','Gasek',4),('PPM','PPM NM',5);
+INSERT INTO kelompok (kode, nama, urutan) VALUES ('LDS','Landungsari',4),('DNY','Dinoyo',3),('CBD','Candi Badut',1),('GSK','Gasek',2),('PPM','PPM NM',5);
 
 INSERT INTO periode (tahun, harga_emas_per_gram, nama_ki_desa) VALUES (2026, 2790000, 'H. Setiyono');
 
