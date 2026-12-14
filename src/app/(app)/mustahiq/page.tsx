@@ -1,8 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog, type Pengguna } from "@/lib/auth";
-import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah, ringkasanKelompok, setoranDesa, type Periode, type LapKel } from "@/lib/data";
-import { angka, rupiah, hurufJudul, titik } from "@/lib/hitung";
+import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah, ringkasanKelompok, ringkasanDesa, setoranDesa, type Periode, type LapKel, type Kelompok } from "@/lib/data";
+import { angka, rupiah, hurufJudul, titik, bagiAdil } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
 
 const KAT = { 1: "Ringan", 2: "Sedang", 3: "Berat" } as Record<number, string>;
@@ -26,13 +26,31 @@ async function desaKelompok(kid: number) {
   return Number((await sql`SELECT desa_id FROM kelompok WHERE id=${kid}`)[0].desa_id);
 }
 
+/**
+ * Saran bagian tiap mustahiq, dibagi adil berdasarkan tanggungan (bobot 1 ringan, 2 sedang, 3 berat).
+ * Fitrah: hak mustahiq kelompok, kelipatan 0,25 So'. Maal: hak mustahiq maal desa dibagi ke semua mustahiq desa, kelipatan Rp 1.000.
+ */
+async function saranBagian(p: Periode, k: Kelompok) {
+  const { fitrah } = await ringkasanKelompok(p, k);
+  const D = await ringkasanDesa(p, k.desa_id);
+  const kel = (await sql`SELECT id, kategori FROM mustahiq WHERE periode_id=${p.id} AND kelompok_id=${k.id} ORDER BY lower(nama), id`) as { id: number; kategori: number }[];
+  const desa = (await sql`SELECT m.id, m.kategori FROM mustahiq m JOIN kelompok k ON k.id=m.kelompok_id
+    WHERE m.periode_id=${p.id} AND k.desa_id=${k.desa_id} ORDER BY k.urutan, k.id, lower(m.nama), m.id`) as { id: number; kategori: number }[];
+  const so = bagiAdil(fitrah.konversi.mustahiq, kel.map((m) => m.kategori), 0.25);
+  const rp = bagiAdil(D.maal.mustahiq, desa.map((m) => m.kategori), 1000);
+  const saran = new Map<number, { so: number; rp: number }>();
+  kel.forEach((m, i) => saran.set(m.id, { so: so[i], rp: 0 }));
+  desa.forEach((m, i) => { const x = saran.get(m.id); if (x) x.rp = rp[i]; });
+  return { saran, hakMaalDesa: D.maal.mustahiq, nDesa: desa.length };
+}
+
 async function izin(kid: number) {
   const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok");
   if (!(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   const p = await periodeAktif();
   const lk = await laporanKelompok(p.id, kid);
   if (!(await bolehUbahMustahiq(u, p, lk, await desaKelompok(kid)))) throw new Error("Data sudah dikunci");
-  return { u, p };
+  return { u, p, lk };
 }
 
 async function simpan(f: FormData) {
@@ -48,6 +66,22 @@ async function simpan(f: FormData) {
   if (id) await sql`UPDATE mustahiq SET nama=${nama}, kategori=${kat}, bagian_fitrah_so=${so}, bagian_maal_rp=${rp} WHERE id=${id} AND kelompok_id=${kid} AND periode_id=${p.id}`;
   else await sql`INSERT INTO mustahiq (periode_id, kelompok_id, nama, kategori, bagian_fitrah_so, bagian_maal_rp) VALUES (${p.id}, ${kid}, ${nama}, ${kat}, ${so}, ${rp})`;
   await catatLog(u, id ? "ubah_mustahiq" : "tambah_mustahiq", { kid, nama, so, rp });
+  revalidatePath("/mustahiq");
+}
+
+/** Isi bagian fitrah atau maal semua mustahiq kelompok ini sesuai saran (masih bisa diubah sesudahnya). */
+async function isiSaran(f: FormData) {
+  "use server";
+  const kid = Number(f.get("kelompok_id"));
+  const { u, p } = await izin(kid);
+  const k = (await sql`SELECT * FROM kelompok WHERE id=${kid}`)[0] as Kelompok;
+  const { saran } = await saranBagian(p, k);
+  const jenis = f.get("jenis") === "maal" ? "maal" : "fitrah";
+  for (const [id, x] of saran) {
+    if (jenis === "fitrah") await sql`UPDATE mustahiq SET bagian_fitrah_so=${x.so} WHERE id=${id} AND kelompok_id=${kid} AND periode_id=${p.id}`;
+    else await sql`UPDATE mustahiq SET bagian_maal_rp=${x.rp} WHERE id=${id} AND kelompok_id=${kid} AND periode_id=${p.id}`;
+  }
+  await catatLog(u, "saran_mustahiq", { kid, jenis });
   revalidatePath("/mustahiq");
 }
 
@@ -91,6 +125,11 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
   const pas = Math.abs(totSo - hak) < 0.001;
   const sudah = rows.filter((r) => r.diserahkan).length;
   const kid = dipilih.id;
+  const { saran, hakMaalDesa, nDesa } = await saranBagian(p, dipilih);
+  const beda = (m: M) => { const x = saran.get(m.id)!; return { so: Math.abs(Number(m.bagian_fitrah_so) - x.so) > 0.001, rp: Number(m.bagian_maal_rp) !== x.rp }; };
+  const adaBedaSo = rows.some((m) => beda(m).so), adaBedaRp = rows.some((m) => beda(m).rp);
+  const Saran = ({ teks, sama }: { teks: string; sama: boolean }) =>
+    <div className={`text-[11px] mt-0.5 ${sama ? "text-hijau-700" : "text-amber-700"}`}>{sama ? "✓ sesuai saran" : `saran ${teks}`}</div>;
   return (
     <>
       <h1 className="judul">Mustahiq · {dipilih.nama} {p.tahun}</h1>
@@ -105,6 +144,20 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
       {!pas && <Peringatan>Bagian fitrah mustahiq harus tepat <b>{angka(hak)} So'</b> sebelum laporan kelompok bisa diajukan dan disetujui. Sekarang {angka(totSo)} So'.</Peringatan>}
       {!edit && <Peringatan jenis="hijau">Daftar dan bagian mustahiq hanya bisa dilihat.{bisaSerah ? " Penyerahan zakat tetap bisa dicatat." : ""}</Peringatan>}
 
+      {edit && rows.length > 0 && (
+        <div className="kartu nuansa-biru flex flex-wrap items-center gap-3 text-sm">
+          <div className="flex-1 min-w-60">
+            <b>Saran pembagian adil berdasarkan tanggungan.</b> Ringan dapat 1 bagian, sedang 2 bagian, berat 3 bagian.
+            Fitrah dari hak mustahiq kelompok ({angka(hak)} So&apos;), maal dari hak mustahiq maal desa ({rupiah(hakMaalDesa)} untuk {nDesa} mustahiq se-desa).
+            Angka saran tetap bisa diubah per orang.
+          </div>
+          <form action={isiSaran} className="flex gap-2"><input type="hidden" name="kelompok_id" value={kid} />
+            <button name="jenis" value="fitrah" className="btn-utama !py-1.5" disabled={!adaBedaSo}>Isi fitrah sesuai saran</button>
+            <button name="jenis" value="maal" className="btn-garis !py-1.5 bg-white" disabled={!adaBedaRp}>Isi maal sesuai saran</button>
+          </form>
+        </div>
+      )}
+
       {rows.map((m) => <form key={m.id} id={`m${m.id}`} action={simpan}><input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} /></form>)}
       <form id="m-baru" action={simpan}><input type="hidden" name="kelompok_id" value={kid} /></form>
 
@@ -113,13 +166,15 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
           <thead><tr><th className="w-10">No</th><th>Nama</th><th>Tanggungan</th><th className="num">Fitrah (So&apos;)</th><th className="num">Maal (Rp)</th>{edit && <th></th>}<th>Penyerahan</th></tr></thead>
           <tbody>
             {rows.map((m, i) => (
-              <tr key={m.id}>
+              <tr key={`${m.id}-${m.bagian_fitrah_so}-${m.bagian_maal_rp}`}>
                 <td className="text-slate-500 text-center">{i + 1}</td>
                 {edit ? <>
                   <td><input form={`m${m.id}`} name="nama" defaultValue={m.nama} className="input input-rapat min-w-44" required /></td>
                   <td><select form={`m${m.id}`} name="kategori" defaultValue={m.kategori} className="input input-rapat !w-28">{[1, 2, 3].map((k) => <option key={k} value={k}>{k} · {KAT[k]}</option>)}</select></td>
-                  <td className="num"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="0.25" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-20" /></td>
-                  <td className="num"><input form={`m${m.id}`} name="bagian_maal_rp" inputMode="numeric" defaultValue={titik(m.bagian_maal_rp)} className="input input-rapat !w-28" /></td>
+                  <td className="num"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="0.25" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-20" />
+                    <Saran teks={angka(saran.get(m.id)!.so)} sama={!beda(m).so} /></td>
+                  <td className="num"><input form={`m${m.id}`} name="bagian_maal_rp" inputMode="numeric" defaultValue={titik(m.bagian_maal_rp)} className="input input-rapat !w-28" />
+                    <Saran teks={rupiah(saran.get(m.id)!.rp)} sama={!beda(m).rp} /></td>
                   <td className="whitespace-nowrap"><button form={`m${m.id}`} className="btn-garis !py-1 !px-3">Simpan</button>
                     <form action={hapus} className="inline"><input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} /><button className="text-xs text-rose-600 ml-2">Hapus</button></form></td>
                 </> : <>
