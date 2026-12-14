@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { sql } from "@/lib/db";
-import { wajibLogin, catatLog, lingkupKelompok, bolehLihatKelompok, type Pengguna } from "@/lib/auth";
+import { wajibLogin, catatLog, lingkupKelompok, bolehLihatKelompok, namaTampil, type Pengguna } from "@/lib/auth";
 import { periodeAktif, daftarKelompok, laporanKelompok, daftarDesa } from "@/lib/data";
 import { Peringatan } from "@/components/ui";
 import { hurufJudul, titik } from "@/lib/hitung";
@@ -102,7 +102,8 @@ async function simpanPengguna(f: FormData) {
   if (pw && pw.length < 5) redirect("/pengaturan?e=pw");
   const hash = pw ? await bcrypt.hash(pw, 10) : null;
   if (id) {
-    await sql`UPDATE pengguna SET nama=${String(f.get("nama"))}, peran=${peran}, kelompok_id=${kid}, desa_id=${did}, aktif=${f.get("aktif") === "on"},
+    // akun KI desa tidak mengirim isian nama (namanya dari Pengaturan desa): nama lama dipertahankan
+    await sql`UPDATE pengguna SET nama=COALESCE(NULLIF(${String(f.get("nama") ?? "").trim()}, ''), nama), peran=${peran}, kelompok_id=${kid}, desa_id=${did}, aktif=${f.get("aktif") === "on"},
       password_hash=COALESCE(${hash}, password_hash) WHERE id=${id}`;
   } else {
     if (!hash) redirect("/pengaturan?e=pw");
@@ -144,7 +145,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const ks = await daftarKelompok(lingkupKelompok(u));
   const lks = await Promise.all(ks.map((k) => laporanKelompok(p.id, k.id)));
   const ds = daerah ? await daftarDesa() : ((await sql`SELECT id, kode, nama, nama_ki_desa FROM desa WHERE id=${u.desa_id}`) as Awaited<ReturnType<typeof daftarDesa>>);
-  const users = (await sql`SELECT p.id, p.username, p.nama, p.peran, p.kelompok_id, p.desa_id, p.aktif FROM pengguna p
+  const users = (await sql`SELECT p.id, p.username, ${namaTampil}, p.peran, p.kelompok_id, p.desa_id, p.aktif FROM pengguna p
     LEFT JOIN desa d ON d.id = p.desa_id LEFT JOIN kelompok k ON k.id = p.kelompok_id
     WHERE ${daerah}::boolean OR (p.desa_id = ${u.desa_id}::int AND p.peran <> 'admin_daerah')
     ORDER BY d.urutan NULLS FIRST, p.peran, k.urutan NULLS FIRST, p.username`) as any[];
@@ -217,7 +218,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       <section className="kartu space-y-3">
         <h2 className="font-semibold text-tosca-800">Pengguna</h2>
-        <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya). Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa). Kosongkan kata sandi bila tidak ingin mengganti.</p>
+        <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya). Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa); namanya mengikuti Nama KI Desa di tabel Desa di atas. Kosongkan kata sandi bila tidak ingin mengganti.</p>
         {users.map((x) => <form key={x.id} id={`f-u${x.id}`} action={simpanPengguna}><input type="hidden" name="id" value={x.id} /></form>)}
         <div className="overflow-x-auto"><table className="tabel tabel-isian">
           <thead><tr><th>Username</th>{daerah && <th>Desa</th>}<th>Nama</th><th>Peran</th><th>Kelompok</th><th>Sandi baru</th><th>Aktif</th><th></th></tr></thead>
@@ -227,7 +228,9 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
               <tr key={x.id}>
                 <td className="font-medium">{x.username}</td>
                 {daerah && <td><select form={f} name="desa_id" defaultValue={x.desa_id ?? ""} className="input input-rapat !w-32"><option value="">— daerah</option>{dOpt}</select></td>}
-                <td><input form={f} name="nama" defaultValue={x.nama} className="input input-rapat !w-36" /></td>
+                <td>{x.peran === "imam" && x.kelompok_id == null
+                  ? <span className="inline-block w-36 text-slate-600" title="KI Desa: nama diambil dari Nama KI Desa di tabel Desa">{x.nama}</span>
+                  : <input form={f} name="nama" defaultValue={x.nama} className="input input-rapat !w-36" />}</td>
                 <td><select form={f} name="peran" defaultValue={x.peran} className="input input-rapat !w-32">{pOpt}</select></td>
                 <td><select form={f} name="kelompok_id" defaultValue={x.kelompok_id ?? ""} className="input input-rapat !w-36"><option value="">—</option>{kOpt}</select></td>
                 <td><input form={f} name="password" type="password" className="input input-rapat !w-24" autoComplete="new-password" /></td>
