@@ -65,7 +65,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
         <Stat ikon="orang" aksen="hijau" label="Muzaki" nilai={angka(tot.muzaki)} sub={`${angka(tot.jm)} jamaah · ${angka(tot.sp)} simpatisan`} />
         <Stat ikon="beras" aksen="tosca" label="Zakat fitrah" nilai={`${angka(tot.so)} So'`} sub={`beras ${angka(tot.beras)} · uang ${angka(tot.uangSo)}`} />
         <Stat ikon="uang" aksen="emas" label="Titipan uang" nilai={rupiah(tot.uang)} />
-        <Stat ikon="koin" aksen="hijau" label="Zakat maal" nilai={rupiah(tot.maal)} />
+        <Stat ikon="koin" aksen="biru" label="Zakat maal" nilai={rupiah(tot.maal)} />
       </div>
 
       {data.length > 1 && (

@@ -38,7 +38,8 @@ export async function laporanKelompok(periodeId: number, kelompokId: number): Pr
 
 export async function ringkasanKelompok<K extends { id: number; nama: string }>(p: Periode, k: K) {
   const lk = await laporanKelompok(p.id, k.id);
-  const muz = (await sql`SELECT kategori, bentuk, jumlah_so, nominal_uang FROM muzaki WHERE periode_id = ${p.id} AND kelompok_id = ${k.id}`) as MuzakiRingkas[];
+  // hanya muzaki yang sudah titip / ikror yang dihitung; status "daftar" baru terdaftar
+  const muz = (await sql`SELECT kategori, bentuk, jumlah_so, nominal_uang FROM muzaki WHERE periode_id = ${p.id} AND kelompok_id = ${k.id} AND status_bayar <> 'daftar'`) as MuzakiRingkas[];
   const maal = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id = ${p.id} AND kelompok_id = ${k.id} ORDER BY id`) as MaalRow[];
   const pct = persenDariPeriode(p);
   return { k, lk, fitrah: hitungFitrah(muz, pct, lk), maal: hitungMaal(maal, pct), pct };
@@ -64,6 +65,7 @@ export async function pilihKelompok(lingkup: Lingkup, param?: string, paramDesa?
 /** Boleh mengubah data kelompok? */
 export function bolehUbah(u: { peran: string; kelompok_id: number | null }, p: Periode, lk: { status: string; kelompok_id: number }) {
   if (p.dikunci) return false;
+  if (u.peran === "admin_daerah") return true;
   if (u.peran === "admin_desa") return lk.status !== "diterima";
   if (u.peran === "kelompok") return u.kelompok_id === lk.kelompok_id && lk.status === "draft";
   return false;
@@ -123,4 +125,28 @@ export async function ringkasanDaerah(p: Periode) {
     melapor: baris.filter((b) => !b.kosong).length,
   };
   return { baris, total };
+}
+
+/** Bagian fitrah mustahiq satu kelompok: sudah pas dengan haknya? */
+export async function cekMustahiqFitrah(p: Periode, kelompokId: number, hakSo: number) {
+  const r = (await sql`SELECT COALESCE(SUM(bagian_fitrah_so), 0) AS so, COUNT(*) AS n FROM mustahiq WHERE periode_id = ${p.id} AND kelompok_id = ${kelompokId}`)[0];
+  const so = Number(r.so);
+  return { so, hak: hakSo, n: Number(r.n), pas: Math.abs(so - hakSo) < 0.001 };
+}
+
+/** Bagian maal mustahiq satu desa (dibagi desa ke mustahiq semua kelompoknya). */
+export async function cekMustahiqMaal(p: Periode, desaId: number, hakRp: number) {
+  const r = (await sql`SELECT COALESCE(SUM(m.bagian_maal_rp), 0) AS rp FROM mustahiq m JOIN kelompok k ON k.id = m.kelompok_id WHERE m.periode_id = ${p.id} AND k.desa_id = ${desaId}`)[0];
+  const rp = Number(r.rp);
+  return { rp, hak: hakRp, pas: rp === hakRp };
+}
+
+export type Setoran = { id: number; desa_id: number; status: "disetor" | "diterima"; jumlah: number; rincian: Record<string, number> | null; disetor_pada: string; diterima_pada: string | null; catatan: string | null };
+
+/** Setoran desa ke daerah tahun ini (undefined = belum disetor). */
+export async function setoranDesa(p: Periode, desaId: number): Promise<Setoran | undefined> {
+  return ((await sql`SELECT * FROM setoran_desa WHERE periode_id = ${p.id} AND desa_id = ${desaId}`) as Setoran[])[0];
+}
+export async function semuaSetoran(p: Periode): Promise<Setoran[]> {
+  return (await sql`SELECT * FROM setoran_desa WHERE periode_id = ${p.id}`) as Setoran[];
 }

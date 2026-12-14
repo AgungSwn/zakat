@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
-import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah } from "@/lib/data";
+import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah, cekMustahiqFitrah, setoranDesa } from "@/lib/data";
 import { angka, rupiah, pctLabel, hurufJudul, titik, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
@@ -13,7 +13,7 @@ const num = (v: FormDataEntryValue | null) => { const s = String(v ?? "").replac
 async function simpanPembulatan(f: FormData) {
   "use server";
   const kid = Number(f.get("kelompok_id"));
-  const u = await wajibLogin("admin_desa", "kelompok");
+  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok");
   const p = await periodeAktif();
   const { lk } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
   if (!(await bolehLihatKelompok(u, kid)) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
@@ -31,7 +31,7 @@ async function simpanPembulatan(f: FormData) {
 async function pakaiOtomatis(f: FormData) {
   "use server";
   const kid = Number(f.get("kelompok_id"));
-  const u = await wajibLogin("admin_desa", "kelompok");
+  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok");
   const p = await periodeAktif();
   const { lk } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
   if (!(await bolehLihatKelompok(u, kid)) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
@@ -50,10 +50,14 @@ async function ubahStatus(f: FormData) {
   if (p.dikunci || !(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   const { lk, fitrah } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
   const catatan = String(f.get("catatan") ?? "").trim() || null;
+  // bagian fitrah mustahiq wajib pas sebelum diajukan / disetujui
+  const mus = await cekMustahiqFitrah(p, kid, fitrah.konversi.mustahiq);
+  const desaId = Number((await sql`SELECT desa_id FROM kelompok WHERE id=${kid}`)[0].desa_id);
+  const sudahSetor = !!(await setoranDesa(p, desaId));
   const boleh =
-    (aksi === "ajukan" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && fitrah.cocok) ||
-    (aksi === "setujui" && u.peran === "imam" && lk.status === "diajukan") ||
-    (aksi === "kembalikan" && ((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft"))) ||
+    (aksi === "ajukan" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && fitrah.cocok && mus.pas) ||
+    (aksi === "setujui" && u.peran === "imam" && lk.status === "diajukan" && mus.pas) ||
+    (aksi === "kembalikan" && ((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor))) ||
     (aksi === "terima" && u.peran === "admin_desa" && lk.status === "disetujui");
   if (!boleh) throw new Error("Aksi tidak diizinkan");
   if (aksi === "ajukan") await sql`UPDATE laporan_kelompok SET status='diajukan', diajukan_pada=now(), catatan=NULL WHERE id=${lk.id}`;
@@ -72,6 +76,8 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
   if (!dipilih) return <><PilihKelompok ks={ks} path="/laporan" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
   const { lk, fitrah: F, maal: M, pct } = await ringkasanKelompok(p, dipilih);
   const edit = bolehUbah(u, p, lk);
+  const mus = await cekMustahiqFitrah(p, dipilih.id, F.konversi.mustahiq);
+  const sudahSetor = !!(await setoranDesa(p, dipilih.desa_id));
   const setor = {
     sb: { so: F.konversi.sb, fitrah: F.rp.sb, maal: M.sum.sb },
     mustahiq: { so: null, fitrah: 0, maal: M.sum.mustahiq },
@@ -179,14 +185,16 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         <form action={ubahStatus} className="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="kelompok_id" value={dipilih.id} />
           {["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && (
-            <button name="aksi" value="ajukan" className="btn-utama" disabled={!F.cocok}>Ajukan ke imam</button>)}
-          {u.peran === "imam" && lk.status === "diajukan" && <button name="aksi" value="setujui" className="btn-utama">Setujui (Mengetahui KI)</button>}
+            <button name="aksi" value="ajukan" className="btn-utama" disabled={!F.cocok || !mus.pas}>Ajukan ke imam</button>)}
+          {u.peran === "imam" && lk.status === "diajukan" && <button name="aksi" value="setujui" className="btn-utama" disabled={!mus.pas}>Setujui (Mengetahui KI)</button>}
           {u.peran === "admin_desa" && lk.status === "disetujui" && <button name="aksi" value="terima" className="btn-utama">Terima di desa</button>}
-          {((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft")) && (<>
+          {((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor)) && (<>
             <input name="catatan" placeholder="Catatan pengembalian" className="input !w-64" />
             <button name="aksi" value="kembalikan" className="btn-bahaya">Kembalikan ke draft</button></>)}
         </form>
         {lk.status === "draft" && !F.cocok && <p className="text-xs text-rose-600">Perbaiki pembulatan dulu sampai jumlahnya {angka(F.total)} So' sebelum diajukan.</p>}
+        {["draft", "diajukan"].includes(lk.status) && !mus.pas && <p className="text-xs text-rose-600">Bagian fitrah mustahiq baru {angka(mus.so)} dari {angka(mus.hak)} So'. <a href={`/mustahiq?k=${dipilih.id}`} className="underline">Lengkapi di halaman Mustahiq</a> sebelum diajukan / disetujui.</p>}
+        {sudahSetor && u.peran === "admin_desa" && <p className="text-xs text-slate-500">Desa sudah setor ke daerah, laporan tidak bisa dikembalikan lagi.</p>}
       </section>
     </>
   );

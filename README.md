@@ -11,7 +11,12 @@ Next.js 16 + Neon Postgres, siap dipasang di Vercel. Tema hijau tosca muda, tamp
 | Imam (KI kelompok) | Melihat data kelompoknya, menyetujui atau mengembalikan laporan |
 | Imam tanpa kelompok (KI desa) | Melihat semua kelompok dan Laporan Desa (hanya-baca) |
 
-Alur laporan: Draft → Diajukan (menunggu imam) → Disetujui imam → Diterima desa.
+Alur laporan: Draft → Diajukan (menunggu imam) → Disetujui imam → Diterima desa → Desa setor ke daerah → Diterima daerah.
+
+- Muzaki: status zakat **Daftar** (baru terdaftar, belum dihitung) → **Titip** / **Ikror** (dihitung). Anggota keluarga dihubungkan ke KK-nya.
+- Laporan kelompok baru bisa diajukan/disetujui bila bagian fitrah mustahiq sudah pas dengan haknya.
+- Desa baru bisa setor ke daerah bila semua laporan kelompok diterima dan bagian maal mustahiq desa sudah pas.
+- Penyerahan zakat ke tiap mustahiq dicatat (tanggal).
 
 ## Pasang di Vercel
 1. Unggah folder ini ke repo GitHub, lalu di Vercel pilih **Add New → Project** dan impor repo itu.
@@ -34,6 +39,6 @@ npm run dev
 ```
 
 ## Struktur
-- `db/schema.sql` — tabel. `db/seed-data.sql` — data dari Excel.
+- `db/schema.sql` — tabel. `db/migrasi-*.sql` — perubahan tabel (jalankan di database lama). `db/seed-data.sql` — data dari Excel.
 - `src/lib/hitung.ts` — semua aturan hitung (fitrah, maal, pembulatan).
 - `src/app/(app)/…` — halaman: beranda, muzaki, maal, mustahiq, laporan, desa, amil, pengaturan.

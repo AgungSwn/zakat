@@ -148,3 +148,31 @@ export const hurufJudul = (s: string) =>
     .replace(/^(bapak|bpk|bp|pak|p)(\.\s*|\s+)/, "P. ")
     .replace(/^(ibu|bu|b)(\.\s*|\s+)/, "B. ")
     .replace(/(^|[\s.\-/(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+
+/** Umur (tahun penuh) pada hari ini dari tanggal lahir "YYYY-MM-DD". */
+export function hitungUmur(tgl: string, kini = new Date()) {
+  const [y, m, d] = tgl.split("-").map(Number);
+  let u = kini.getFullYear() - y;
+  if (kini.getMonth() + 1 < m || (kini.getMonth() + 1 === m && kini.getDate() < d)) u--;
+  return u;
+}
+
+/**
+ * Bagi `total` secara adil menurut `bobot` (mis. tanggungan 1/2/3), dibulatkan ke kelipatan `satuan`.
+ * Metode sisa terbesar: jumlah hasil selalu tepat sama dengan total; sisa yang lebih kecil dari satuan
+ * diberikan ke bobot terbesar.
+ */
+export function bagiAdil(total: number, bobot: number[], satuan: number): number[] {
+  const tb = bobot.reduce((a, b) => a + b, 0);
+  if (!bobot.length || tb <= 0 || total <= 0) return bobot.map(() => 0);
+  const unit = Math.floor(total / satuan + 1e-9);
+  const ideal = bobot.map((b) => (unit * b) / tb);
+  const dasar = ideal.map((x) => Math.floor(x + 1e-9));
+  let kurang = unit - dasar.reduce((a, b) => a + b, 0);
+  const urut = ideal.map((x, i) => [x - dasar[i], bobot[i], i] as const).sort((a, b) => b[0] - a[0] || b[1] - a[1] || a[2] - b[2]);
+  for (const [, , i] of urut) { if (kurang <= 0) break; dasar[i]++; kurang--; }
+  const hasil = dasar.map((d) => Math.round(d * satuan * 100) / 100);
+  const sisa = Math.round((total - unit * satuan) * 100) / 100;
+  if (sisa > 0) { const i = bobot.indexOf(Math.max(...bobot)); hasil[i] = Math.round((hasil[i] + sisa) * 100) / 100; }
+  return hasil;
+}
