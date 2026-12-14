@@ -3,10 +3,10 @@ import { useRef, useState } from "react";
 
 /**
  * Pilihan Beras / Uang langsung di daftar muzaki.
- * Beras: tersimpan begitu dipilih. Uang: muncul isian nominal, tersimpan saat Enter / tombol Simpan.
+ * Beras: tersimpan begitu dipilih. Uang: muncul isian nominal (awal = titipan uang / So' kelompok), tersimpan saat Enter / tombol Simpan.
  */
-export function PilihBentuk({ aksi, kid, id, bentuk, nominal }: {
-  aksi: (f: FormData) => Promise<void>; kid: number; id: number; bentuk: string; nominal: number | null;
+export function PilihBentuk({ aksi, kid, id, bentuk, nominal, saran }: {
+  aksi: (f: FormData) => Promise<void>; kid: number; id: number; bentuk: string; nominal: number | null; saran?: number;
 }) {
   const ref = useRef<HTMLFormElement>(null);
   const [pilih, setPilih] = useState(bentuk);
@@ -18,6 +18,8 @@ export function PilihBentuk({ aksi, kid, id, bentuk, nominal }: {
       <select name="bentuk" value={pilih} className="input input-rapat !w-auto !py-0.5 text-xs"
         onChange={(e) => {
           setPilih(e.target.value);
+          // isi awal nominal dengan titipan uang / So' kelompok; tetap bisa diganti
+          if (e.target.value === "uang" && !nilai && saran) setNilai(saran.toLocaleString("id-ID"));
           if (e.target.value === "beras") setTimeout(() => ref.current?.requestSubmit(), 0);
         }}>
         <option value="beras">Beras</option><option value="uang">Uang</option>
