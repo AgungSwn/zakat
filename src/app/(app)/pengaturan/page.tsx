@@ -49,23 +49,6 @@ async function simpanDesa(f: FormData) {
   redirect("/pengaturan?tab=desa&ok=1");
 }
 
-/** Simpan nama semua kelompok sekaligus. Harga jual beras diatur kelompok masing-masing di Laporan Kelompok. */
-async function simpanKelompok(f: FormData) {
-  "use server";
-  const u = await wajibLogin("admin_daerah");
-  for (const key of f.keys()) {
-    const m = /^kn_(\d+)$/.exec(key);
-    if (!m) continue;
-    const kid = Number(m[1]);
-    if (!(await bolehLihatKelompok(u, kid))) continue;
-    const nama = String(f.get(`kn_${kid}`) ?? "").trim();
-    if (nama) await sql`UPDATE kelompok SET nama=${nama} WHERE id=${kid}`;
-  }
-  await catatLog(u, "ubah_kelompok", Object.fromEntries(f));
-  revalidatePath("/", "layout");
-  redirect("/pengaturan?tab=kelompok&ok=1");
-}
-
 async function tambahKelompok(f: FormData) {
   "use server";
   const u = await wajibLogin("admin_daerah");
@@ -209,20 +192,18 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
       </form>}
 
       {tab === "kelompok" && <section className="kartu space-y-3">
-        <form id="f-kelompok" action={simpanKelompok} />
-        <div className="flex items-center justify-between gap-2"><h2 className="font-semibold text-tosca-800">Kelompok</h2>{ks.length > 0 && <button form="f-kelompok" className="btn-utama !py-1.5">Simpan semua</button>}</div>
+        <h2 className="font-semibold text-tosca-800">Kelompok</h2>
         {ks.length === 0 ? <p className="text-sm text-slate-500">Belum ada kelompok.</p> : (
-          <div className="overflow-x-auto"><table className="tabel tabel-isian">
-            <thead><tr><th className="w-10">No</th>{daerah && <th>Desa</th>}<th>Nama kelompok</th><th className="num">Titipan uang / So&apos;</th><th className="num">Harga jual beras / So&apos;</th></tr></thead>
+          <div className="overflow-x-auto"><table className="tabel">
+            <thead><tr><th className="w-10">No</th><th>Kelompok</th>{daerah && <th>Desa</th>}<th className="num">Titipan uang / So&apos;</th><th className="num">Harga jual beras / So&apos;</th></tr></thead>
             <tbody>{ks.map((k, i) => (
-              <tr key={k.id}><td className="text-slate-500">{i + 1}</td>{daerah && <td className="text-slate-500">{k.nama_desa}</td>}
-                <td><input form="f-kelompok" name={`kn_${k.id}`} defaultValue={k.nama} className="input input-rapat !w-56" /></td>
+              <tr key={k.id}><td className="text-slate-500">{i + 1}</td><td className="font-medium">{k.nama}</td>{daerah && <td className="text-slate-500">{k.nama_desa}</td>}
                 <td className="num text-slate-600">{titik(lks[i].uang_per_so)}</td>
                 <td className="num text-slate-600">{titik(lks[i].harga_jual_per_so)}</td></tr>
             ))}</tbody>
           </table></div>
         )}
-        <p className="text-xs text-slate-500">Titipan uang dan harga jual beras per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok; angkanya tampil di sini otomatis.</p>
+        <p className="text-xs text-slate-500">Semua angka di tabel ini otomatis dan tidak bisa diubah dari daerah. Titipan uang dan harga jual beras per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok.</p>
         <form action={tambahKelompok} className="baris-isian pt-1">{daerah && <select name="did" className="input input-rapat lebar-pilih">{dOpt}</select>}<input name="nama" placeholder="Nama kelompok baru" className="input input-rapat lebar-nama" /><button className="btn-garis !py-1.5 whitespace-nowrap">Tambah kelompok</button></form>
       </section>}
 
