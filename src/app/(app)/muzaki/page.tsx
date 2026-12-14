@@ -5,6 +5,7 @@ import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah } from "@/lib/data";
 import { angka, rupiah, hurufJudul, titik } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status } from "@/components/ui";
+import { FormOtomatis } from "@/components/FormOtomatis";
 
 const STATUS = ["KK", "ISTRI", "SUAMI", "ANAK", "IBU", "AYAH", "MANTU", "CUCU", "ADIK", "BUJANG", "JANDA", "DUDA", "JAMAAH", "MUDAMUDI", "LAINNYA"];
 /** Status zakat muzaki. Daftar = baru terdaftar (belum dihitung); Titip & Ikror dihitung di laporan. */
@@ -225,7 +226,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
       })()}
       <div className="kartu !p-0 overflow-hidden">
         <div className="p-3 space-y-2 border-b border-tosca-100">
-          <form className="baris-isian">
+          <FormOtomatis className="baris-isian">
             <input type="hidden" name="k" value={dipilih.id} />
             <div className="w-full sm:w-48"><label className="label">Cari nama</label><input name="q" defaultValue={q} placeholder="Nama…" className="input input-rapat" /></div>
             <div className="w-full sm:w-64"><label className="label">Keluarga (KK)</label>
@@ -235,9 +236,8 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
               </select></div>
             <div className="w-32"><label className="label">Status zakat</label>
               <select name="s" defaultValue={sFilter} className="input input-rapat"><option value="">Semua</option>{BAYAR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-            <button className="btn-garis !py-1">Tampilkan</button>
             {(q || kkDipilih || sFilter) && <a href={`/muzaki?k=${dipilih.id}`} className="text-sm text-slate-500 underline pb-1.5">Hapus filter</a>}
-          </form>
+          </FormOtomatis>
           <div className="text-sm text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
             <span>{rows.length} orang{kkDipilih ? ` di keluarga ${kkDipilih.nama}` : ""}</span>
             <span><span className={`lencana ${WARNA_BAYAR.daftar}`}>Daftar {hit("daftar")}</span> <span className={`lencana ${WARNA_BAYAR.titip}`}>Titip {hit("titip")}</span> <span className={`lencana ${WARNA_BAYAR.ikror}`}>Ikror {hit("ikror")}</span></span>
