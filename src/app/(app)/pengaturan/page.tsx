@@ -107,7 +107,7 @@ async function simpanPengguna(f: FormData) {
       password_hash=COALESCE(${hash}, password_hash) WHERE id=${id}`;
   } else {
     if (!hash) redirect("/pengaturan?tab=pengguna&e=pw");
-    await sql`INSERT INTO pengguna (username, nama, password_hash, peran, kelompok_id, desa_id) VALUES (${String(f.get("username")).trim().toLowerCase()}, ${String(f.get("nama"))}, ${hash}, ${peran}, ${kid}, ${did})`;
+    await sql`INSERT INTO pengguna (username, nama, password_hash, peran, kelompok_id, desa_id) VALUES (${String(f.get("username")).trim().toLowerCase()}, ${String(f.get("nama") ?? "").trim() || String(f.get("username")).trim()}, ${hash}, ${peran}, ${kid}, ${did})`;
   }
   await catatLog(u, "ubah_pengguna", { id, username: f.get("username"), peran, kid });
   revalidatePath("/pengaturan");
@@ -228,7 +228,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       {tab === "pengguna" && <section className="kartu space-y-3">
         <h2 className="font-semibold text-tosca-800">Pengguna</h2>
-        <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya); namanya mengikuti Nama KI Kelompok di tab Kelompok. Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa); namanya mengikuti Nama KI Desa di tab Desa. Kosongkan kata sandi bila tidak ingin mengganti.</p>
+        <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya); namanya mengikuti Nama KI Kelompok di tab Kelompok. Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa); namanya mengikuti Nama KI Desa di tab Desa. Admin desa otomatis bernama "Amil Desa &lt;desa&gt;" dan pengurus kelompok "Amil Kelompok &lt;kelompok&gt;". Kosongkan kata sandi bila tidak ingin mengganti.</p>
         {users.map((x) => <form key={x.id} id={`f-u${x.id}`} action={simpanPengguna}><input type="hidden" name="id" value={x.id} /></form>)}
         <div className="overflow-x-auto"><table className="tabel tabel-isian">
           <thead><tr><th>Username</th>{daerah && <th>Desa</th>}<th>Nama</th><th>Peran</th><th>Kelompok</th><th>Sandi baru</th><th>Aktif</th><th></th></tr></thead>
@@ -238,8 +238,8 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
               <tr key={x.id}>
                 <td className="font-medium">{x.username}</td>
                 {daerah && <td><select form={f} name="desa_id" defaultValue={x.desa_id ?? ""} className="input input-rapat !w-32"><option value="">— daerah</option>{dOpt}</select></td>}
-                <td>{x.peran === "imam"
-                  ? <span className="inline-block w-36 text-slate-600" title="Nama imam diambil dari Nama KI Desa / Nama KI Kelompok">{x.nama}</span>
+                <td>{x.peran !== "admin_daerah"
+                  ? <span className="inline-block w-36 text-slate-600" title="Nama otomatis: Amil Desa / Amil Kelompok / Nama KI">{x.nama}</span>
                   : <input form={f} name="nama" defaultValue={x.nama} className="input input-rapat !w-36" />}</td>
                 <td><select form={f} name="peran" defaultValue={x.peran} className="input input-rapat !w-32">{pOpt}</select></td>
                 <td><select form={f} name="kelompok_id" defaultValue={x.kelompok_id ?? ""} className="input input-rapat !w-36"><option value="">—</option>{kOpt}</select></td>
@@ -252,7 +252,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         </table></div>
         <form action={simpanPengguna} className="baris-isian border-t border-tosca-200 pt-3">
           <div className="w-32"><label className="label">Username baru</label><input name="username" className="input input-rapat" required /></div>
-          <div className="lebar-nama"><label className="label">Nama</label><input name="nama" className="input input-rapat" required /></div>
+          <div className="lebar-nama"><label className="label">Nama</label><input name="nama" className="input input-rapat" placeholder="otomatis kecuali admin daerah" /></div>
           <div className="w-36"><label className="label">Peran</label><select name="peran" className="input input-rapat">{pOpt}</select></div>
           {daerah && <div className="w-40"><label className="label">Desa</label><select name="desa_id" className="input input-rapat"><option value="">— daerah</option>{dOpt}</select></div>}
           <div className="w-44"><label className="label">Kelompok</label><select name="kelompok_id" className="input input-rapat"><option value="">—</option>{kOpt}</select></div>
