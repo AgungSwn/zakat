@@ -1,0 +1,126 @@
+// Aturan perhitungan, mengikuti workbook Excel zakat Desa Candi Badut.
+
+export type Persen = {
+  sb: number;        // Sabilillah daerah
+  mustahiq: number;  // Mustahiq kelompok
+  amilKel: number;   // Amil kelompok
+  amilDesa: number;  // Amil desa
+  amilDaerah: number;// Amil daerah
+};
+
+export const BAGIAN = ["sb", "mustahiq", "amilKel", "amilDesa", "amilDaerah"] as const;
+export type Bagian = (typeof BAGIAN)[number];
+export const LABEL_BAGIAN: Record<Bagian, string> = {
+  sb: "Sabilillah Daerah",
+  mustahiq: "Mustahiq Kelompok",
+  amilKel: "Amil Kelompok",
+  amilDesa: "Amil Desa",
+  amilDaerah: "Amil Daerah",
+};
+
+export function persenDariPeriode(p: Record<string, unknown>): Persen {
+  return {
+    sb: Number(p.pct_sb_daerah),
+    mustahiq: Number(p.pct_mustahiq),
+    amilKel: Number(p.pct_amil_kelompok),
+    amilDesa: Number(p.pct_amil_desa),
+    amilDaerah: Number(p.pct_amil_daerah),
+  };
+}
+
+/** Pembulatan "largest remainder": hasil bulat yang jumlahnya tetap sama dengan total. */
+export function bulatkanAdil(total: number, pcts: number[]): number[] {
+  const t = Math.round(total);
+  const raw = pcts.map((p) => p * t);
+  const dasar = raw.map(Math.floor);
+  let sisa = t - dasar.reduce((a, b) => a + b, 0);
+  const urut = raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => b.f - a.f);
+  for (const { i } of urut) {
+    if (sisa <= 0) break;
+    dasar[i]++;
+    sisa--;
+  }
+  return dasar;
+}
+
+export type MuzakiRingkas = {
+  kategori: "jamaah" | "simpatisan";
+  bentuk: "beras" | "uang";
+  jumlah_so: number | string;
+  nominal_uang: number | null;
+};
+
+export type PengaturanKelompok = {
+  harga_jual_per_so: number;
+  kv_sb_daerah: number | null;
+  kv_mustahiq: number | null;
+  kv_amil_kelompok: number | null;
+  kv_amil_desa: number | null;
+  kv_amil_daerah: number | null;
+  rp_sb_daerah: number | string | null;
+  rp_amil_desa: number | string | null;
+  rp_amil_daerah: number | string | null;
+};
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export function hitungFitrah(muzaki: MuzakiRingkas[], pct: Persen, lk: PengaturanKelompok) {
+  let beras = 0, uangSo = 0, uangRp = 0, jamaah = 0, simpatisan = 0;
+  for (const m of muzaki) {
+    const so = Number(m.jumlah_so);
+    if (m.bentuk === "beras") beras += so;
+    else { uangSo += so; uangRp += m.nominal_uang ?? 0; }
+    if (m.kategori === "jamaah") jamaah++; else simpatisan++;
+  }
+  const total = beras + uangSo;
+  const ps = BAGIAN.map((b) => pct[b]);
+  const tahap1 = Object.fromEntries(BAGIAN.map((b) => [b, r2(pct[b] * beras)])) as Record<Bagian, number>;
+  const tahap2 = Object.fromEntries(BAGIAN.map((b) => [b, r2(pct[b] * uangSo)])) as Record<Bagian, number>;
+  const rekap = Object.fromEntries(BAGIAN.map((b) => [b, r2(tahap1[b] + tahap2[b])])) as Record<Bagian, number>;
+  const otomatis = bulatkanAdil(total, ps);
+  const manual = [lk.kv_sb_daerah, lk.kv_mustahiq, lk.kv_amil_kelompok, lk.kv_amil_desa, lk.kv_amil_daerah];
+  const konversi = Object.fromEntries(
+    BAGIAN.map((b, i) => [b, manual[i] ?? otomatis[i]]),
+  ) as Record<Bagian, number>;
+  const adaManual = manual.some((v) => v != null);
+  const koreksi = BAGIAN.reduce((a, b) => a + konversi[b], 0);
+  const harga = lk.harga_jual_per_so;
+  const rp = {
+    sb: lk.rp_sb_daerah != null ? Number(lk.rp_sb_daerah) : konversi.sb * harga,
+    amilDesa: lk.rp_amil_desa != null ? Number(lk.rp_amil_desa) : konversi.amilDesa * harga,
+    amilDaerah: lk.rp_amil_daerah != null ? Number(lk.rp_amil_daerah) : konversi.amilDaerah * harga,
+  };
+  const rpManual = lk.rp_sb_daerah != null || lk.rp_amil_desa != null || lk.rp_amil_daerah != null;
+  return {
+    jumlahMuzaki: muzaki.length, beras, uangSo, uangRp, total, jamaah, simpatisan,
+    tahap1, tahap2, rekap, otomatis: Object.fromEntries(BAGIAN.map((b, i) => [b, otomatis[i]])) as Record<Bagian, number>,
+    konversi, adaManual, koreksi, cocok: koreksi === total, rp, rpManual,
+  };
+}
+
+export type MaalRow = { id: number; nama_muzaki: string; jenis: string; jumlah: number | string; kelompok_id: number | null };
+
+export function bagiMaal(jumlah: number, pct: Persen) {
+  return Object.fromEntries(BAGIAN.map((b) => [b, Math.round(jumlah * pct[b])])) as Record<Bagian, number>;
+}
+
+export function hitungMaal(rows: MaalRow[], pct: Persen) {
+  const baris = rows.map((r) => ({ ...r, jumlah: Number(r.jumlah), bagian: bagiMaal(Number(r.jumlah), pct) }));
+  const total = baris.reduce((a, r) => a + r.jumlah, 0);
+  const sum = Object.fromEntries(BAGIAN.map((b) => [b, baris.reduce((a, r) => a + r.bagian[b], 0)])) as Record<Bagian, number>;
+  return { baris, total, sum };
+}
+
+export function persenDesa(p: Record<string, unknown>): Persen {
+  return {
+    sb: Number(p.desa_pct_sb_daerah),
+    mustahiq: Number(p.desa_pct_mustahiq),
+    amilKel: 0,
+    amilDesa: Number(p.desa_pct_amil_desa),
+    amilDaerah: Number(p.desa_pct_amil_daerah),
+  };
+}
+
+export const rupiah = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
+export const angka = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+export const pctLabel = (n: number) => `${Math.round(n * 1000) / 10}%`;

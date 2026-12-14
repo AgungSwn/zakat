@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tosca-50: #effbf9;
+  --color-tosca-100: #d6f5f0;
+  --color-tosca-200: #b0ebe2;
+  --color-tosca-300: #7fdccf;
+  --color-tosca-400: #4fc6b7;
+  --color-tosca-500: #2eab9c;
+  --color-tosca-600: #228a7f;
+  --color-tosca-700: #1f6f67;
+  --color-tosca-800: #1d5954;
+  --color-tosca-900: #1b4a46;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+body { @apply bg-tosca-50 text-slate-800; }
+
+.kartu { @apply bg-white rounded-2xl shadow-sm border border-tosca-100 p-4 md:p-5; }
+.judul { @apply text-lg md:text-xl font-semibold text-tosca-800; }
+.btn { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
+.btn-utama { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 bg-tosca-500 text-white hover:bg-tosca-600; }
+.btn-garis { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 border border-tosca-300 text-tosca-700 hover:bg-tosca-100; }
+.btn-bahaya { @apply inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 border border-rose-200 text-rose-700 hover:bg-rose-50; }
+.input { @apply w-full rounded-xl border border-tosca-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-tosca-300; }
+.label { @apply block text-xs font-medium text-slate-500 mb-1; }
+.tabel { @apply w-full text-sm; }
+.tabel th { @apply text-left font-medium text-tosca-800 bg-tosca-100/70 px-3 py-2 whitespace-nowrap; }
+.tabel td { @apply px-3 py-2 border-t border-tosca-100 align-top; }
+.tabel .num { @apply text-right tabular-nums whitespace-nowrap; }
+.lencana { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
+
+.isian-manual { background-color: var(--color-amber-50) !important; }

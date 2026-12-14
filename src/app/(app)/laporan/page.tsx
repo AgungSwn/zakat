@@ -1,0 +1,193 @@
+import { revalidatePath } from "next/cache";
+import { sql } from "@/lib/db";
+import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
+import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah } from "@/lib/data";
+import { angka, rupiah, pctLabel, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
+import { PilihKelompok, Peringatan, Status } from "@/components/ui";
+import { Cetak } from "@/components/Cetak";
+
+const KOLOM_KV = { sb: "kv_sb_daerah", mustahiq: "kv_mustahiq", amilKel: "kv_amil_kelompok", amilDesa: "kv_amil_desa", amilDaerah: "kv_amil_daerah" } as const;
+
+const num = (v: FormDataEntryValue | null) => { const s = String(v ?? "").replace(/[^\d]/g, ""); return s === "" ? null : Number(s); };
+
+async function simpanPembulatan(f: FormData) {
+  "use server";
+  const kid = Number(f.get("kelompok_id"));
+  const u = await wajibLogin("admin_desa", "kelompok");
+  const p = await periodeAktif();
+  const { lk } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
+  if (!bolehLihatKelompok(u, kid) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
+  const v = Object.fromEntries(Object.entries(KOLOM_KV).map(([b, c]) => [c, num(f.get(b))]));
+  await sql`UPDATE laporan_kelompok SET kv_sb_daerah=${v.kv_sb_daerah}, kv_mustahiq=${v.kv_mustahiq}, kv_amil_kelompok=${v.kv_amil_kelompok},
+    kv_amil_desa=${v.kv_amil_desa}, kv_amil_daerah=${v.kv_amil_daerah},
+    harga_jual_per_so=${num(f.get("harga_jual_per_so")) ?? lk.harga_jual_per_so},
+    rp_sb_daerah=${num(f.get("rp_sb"))}, rp_amil_desa=${num(f.get("rp_amil_desa"))}, rp_amil_daerah=${num(f.get("rp_amil_daerah"))},
+    nama_ki_kelompok=${String(f.get("nama_ki") ?? "").trim() || null}
+    WHERE id=${lk.id}`;
+  await catatLog(u, "ubah_pembulatan", { kid, ...v });
+  revalidatePath("/laporan");
+}
+
+async function pakaiOtomatis(f: FormData) {
+  "use server";
+  const kid = Number(f.get("kelompok_id"));
+  const u = await wajibLogin("admin_desa", "kelompok");
+  const p = await periodeAktif();
+  const { lk } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
+  if (!bolehLihatKelompok(u, kid) || !bolehUbah(u, p, lk)) throw new Error("Tidak berhak");
+  await sql`UPDATE laporan_kelompok SET kv_sb_daerah=NULL, kv_mustahiq=NULL, kv_amil_kelompok=NULL, kv_amil_desa=NULL, kv_amil_daerah=NULL,
+    rp_sb_daerah=NULL, rp_amil_desa=NULL, rp_amil_daerah=NULL WHERE id=${lk.id}`;
+  await catatLog(u, "pembulatan_otomatis", { kid });
+  revalidatePath("/laporan");
+}
+
+async function ubahStatus(f: FormData) {
+  "use server";
+  const kid = Number(f.get("kelompok_id"));
+  const aksi = String(f.get("aksi"));
+  const u = await wajibLogin();
+  const p = await periodeAktif();
+  if (p.dikunci || !bolehLihatKelompok(u, kid)) throw new Error("Tidak berhak");
+  const { lk, fitrah } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
+  const catatan = String(f.get("catatan") ?? "").trim() || null;
+  const boleh =
+    (aksi === "ajukan" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && fitrah.cocok) ||
+    (aksi === "setujui" && u.peran === "imam" && lk.status === "diajukan") ||
+    (aksi === "kembalikan" && ((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft"))) ||
+    (aksi === "terima" && u.peran === "admin_desa" && lk.status === "disetujui");
+  if (!boleh) throw new Error("Aksi tidak diizinkan");
+  if (aksi === "ajukan") await sql`UPDATE laporan_kelompok SET status='diajukan', diajukan_pada=now(), catatan=NULL WHERE id=${lk.id}`;
+  if (aksi === "setujui") await sql`UPDATE laporan_kelompok SET status='disetujui', disetujui_oleh=${u.id}, disetujui_pada=now() WHERE id=${lk.id}`;
+  if (aksi === "terima") await sql`UPDATE laporan_kelompok SET status='diterima', diterima_oleh=${u.id}, diterima_pada=now() WHERE id=${lk.id}`;
+  if (aksi === "kembalikan") await sql`UPDATE laporan_kelompok SET status='draft', catatan=${catatan} WHERE id=${lk.id}`;
+  await catatLog(u, `laporan_${aksi}`, { kid, catatan });
+  revalidatePath("/laporan");
+}
+
+export default async function LaporanKelompok({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
+  const u = await wajibLogin();
+  const sp = await searchParams;
+  const p = await periodeAktif();
+  const { ks, dipilih } = await pilihKelompok(lingkupKelompok(u), sp.k);
+  if (!dipilih) return <Peringatan>Akun belum terhubung ke kelompok.</Peringatan>;
+  const { lk, fitrah: F, maal: M, pct } = await ringkasanKelompok(p, dipilih);
+  const edit = bolehUbah(u, p, lk);
+  const setor = {
+    sb: { so: F.konversi.sb, fitrah: F.rp.sb, maal: M.sum.sb },
+    mustahiq: { so: null, fitrah: 0, maal: M.sum.mustahiq },
+    amilDesa: { so: F.konversi.amilDesa, fitrah: F.rp.amilDesa, maal: M.sum.amilDesa },
+    amilDaerah: { so: F.konversi.amilDaerah, fitrah: F.rp.amilDaerah, maal: M.sum.amilDaerah },
+  };
+  const totFitrah = setor.sb.fitrah + setor.amilDesa.fitrah + setor.amilDaerah.fitrah;
+  const totMaal = setor.sb.maal + setor.mustahiq.maal + setor.amilDesa.maal + setor.amilDaerah.maal;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h1 className="judul">Laporan Kelompok {dipilih.nama} {p.tahun}</h1><div className="mt-1"><Status s={lk.status} /></div></div>
+        <Cetak />
+      </div>
+      <div className="print:hidden"><PilihKelompok ks={ks} dipilih={dipilih} path="/laporan" /></div>
+      {lk.catatan && <Peringatan jenis="merah">Catatan pengembalian: {lk.catatan}</Peringatan>}
+
+      <section className="kartu space-y-3">
+        <h2 className="font-semibold text-tosca-800">Pemeriksaan otomatis</h2>
+        <ul className="text-sm space-y-1">
+          <li>{F.cocok ? "✅" : "⚠️"} Jumlah pembulatan (koreksi) {F.koreksi} So' {F.cocok ? "=" : "≠"} jumlah zakat fitrah {angka(F.total)} So'</li>
+          <li>{F.jamaah + F.simpatisan === F.jumlahMuzaki ? "✅" : "⚠️"} Jamaah {F.jamaah} + simpatisan {F.simpatisan} = {F.jumlahMuzaki} muzaki</li>
+          <li>{F.total === F.jumlahMuzaki ? "✅" : "ℹ️"} Jumlah So' ({angka(F.total)}) {F.total === F.jumlahMuzaki ? "sama dengan" : "berbeda dari"} jumlah muzaki ({F.jumlahMuzaki})</li>
+          <li>✅ Persentase pembagian berjumlah {pctLabel(BAGIAN.reduce((a, b) => a + pct[b], 0))}</li>
+        </ul>
+      </section>
+
+      <section className="kartu space-y-3">
+        <h2 className="font-semibold text-tosca-800">Zakat Fitrah</h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+          <div>Jumlah muzaki: <b>{F.jumlahMuzaki}</b> ({F.jamaah} JM, {F.simpatisan} SP)</div>
+          <div>Tahap I (beras): <b>{angka(F.beras)} So'</b></div>
+          <div>Tahap II (uang): <b>{angka(F.uangSo)} So'</b> ({rupiah(F.uangRp)})</div>
+          <div>Total: <b>{angka(F.total)} So'</b></div>
+        </div>
+        <form action={simpanPembulatan} className="overflow-x-auto">
+          <input type="hidden" name="kelompok_id" value={dipilih.id} />
+          <table className="tabel">
+            <thead><tr><th>Bagian</th><th className="num">%</th><th className="num">Tahap I</th><th className="num">Tahap II</th><th className="num">Rekap</th><th className="num">Otomatis</th><th className="num">Konversi (So')</th></tr></thead>
+            <tbody>
+              {BAGIAN.map((b) => (
+                <tr key={b}>
+                  <td>{LABEL_BAGIAN[b]}</td><td className="num">{pctLabel(pct[b])}</td>
+                  <td className="num">{angka(F.tahap1[b])}</td><td className="num">{angka(F.tahap2[b])}</td><td className="num">{angka(F.rekap[b])}</td>
+                  <td className="num text-slate-400">{F.otomatis[b]}</td>
+                  <td className="num">{edit
+                    ? <input name={b} defaultValue={lk[KOLOM_KV[b]] ?? ""} placeholder={String(F.otomatis[b])} className="input !w-20 text-right isian-manual" />
+                    : <b>{F.konversi[b]}</b>}</td>
+                </tr>
+              ))}
+              <tr className="font-semibold bg-tosca-50"><td colSpan={4}>Jumlah</td><td className="num">{angka(F.total)}</td><td></td><td className={`num ${F.cocok ? "" : "text-rose-600"}`}>{F.koreksi}</td></tr>
+            </tbody>
+          </table>
+          {edit && (
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 items-end mt-3">
+              <div><label className="label">Harga jual beras / So'</label><input name="harga_jual_per_so" defaultValue={lk.harga_jual_per_so} className="input" /></div>
+              <div><label className="label">Rp SB daerah (opsional)</label><input name="rp_sb" defaultValue={lk.rp_sb_daerah ?? ""} placeholder={String(F.konversi.sb * lk.harga_jual_per_so)} className="input isian-manual" /></div>
+              <div><label className="label">Rp amil desa (opsional)</label><input name="rp_amil_desa" defaultValue={lk.rp_amil_desa ?? ""} placeholder={String(F.konversi.amilDesa * lk.harga_jual_per_so)} className="input isian-manual" /></div>
+              <div><label className="label">Rp amil daerah (opsional)</label><input name="rp_amil_daerah" defaultValue={lk.rp_amil_daerah ?? ""} placeholder={String(F.konversi.amilDaerah * lk.harga_jual_per_so)} className="input isian-manual" /></div>
+              <div><label className="label">Nama KI kelompok</label><input name="nama_ki" defaultValue={lk.nama_ki_kelompok ?? ""} className="input" /></div>
+              <div className="col-span-2 md:col-span-5 flex flex-wrap gap-2 items-center">
+                <button className="btn-utama">Simpan pembulatan</button>
+                {(F.adaManual || F.rpManual) && <button formAction={pakaiOtomatis} className="btn-garis">Pakai hitungan otomatis</button>}
+                <span className="text-xs text-slate-500">Kolom kuning boleh dikosongkan agar dihitung otomatis. Rp otomatis = So' × harga jual per So'.</span>
+              </div>
+            </div>
+          )}
+        </form>
+      </section>
+
+      <section className="kartu space-y-2">
+        <h2 className="font-semibold text-tosca-800">Zakat Maal, Tijaroh, Zuru' dan Ternak</h2>
+        <div className="overflow-x-auto"><table className="tabel">
+          <thead><tr><th>Nama</th><th>Jenis</th><th className="num">Jumlah</th>{BAGIAN.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}</th>)}</tr></thead>
+          <tbody>
+            {M.baris.map((r) => <tr key={r.id}><td>{r.nama_muzaki}</td><td className="capitalize">{r.jenis}</td><td className="num">{rupiah(r.jumlah)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(r.bagian[b])}</td>)}</tr>)}
+            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah</td><td className="num">{rupiah(M.total)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(M.sum[b])}</td>)}</tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section className="kartu space-y-2">
+        <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke desa</h2>
+        <div className="overflow-x-auto"><table className="tabel">
+          <thead><tr><th>Bagian</th><th className="num">Fitrah (So')</th><th className="num">Fitrah (Rp)</th><th className="num">Maal (Rp)</th><th className="num">Total</th></tr></thead>
+          <tbody>
+            {(Object.keys(setor) as (keyof typeof setor)[]).map((b) => (
+              <tr key={b}><td>{b === "mustahiq" ? "Mustahiq Maal 45%" : LABEL_BAGIAN[b]}</td><td className="num">{setor[b].so ?? "-"}</td><td className="num">{rupiah(setor[b].fitrah)}</td><td className="num">{rupiah(setor[b].maal)}</td><td className="num font-medium">{rupiah(setor[b].fitrah + setor[b].maal)}</td></tr>
+            ))}
+            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Total</td><td className="num">{rupiah(totFitrah)}</td><td className="num">{rupiah(totMaal)}</td><td className="num">{rupiah(totFitrah + totMaal)}</td></tr>
+          </tbody>
+        </table></div>
+        {F.rpManual && <p className="text-xs text-amber-700">Sebagian nilai Rp fitrah diisi manual.</p>}
+        <div className="hidden print:grid grid-cols-2 text-center text-sm pt-10">
+          <div>Mengetahui,<br />KI Kelompok<br /><br /><br />( {lk.nama_ki_kelompok ?? "………………"} )</div>
+          <div><br />Amil Desa<br /><br /><br />( ……………… )</div>
+        </div>
+      </section>
+
+      <section className="kartu space-y-3 print:hidden">
+        <h2 className="font-semibold text-tosca-800">Alur persetujuan</h2>
+        <ol className="text-sm text-slate-600 flex flex-wrap gap-2">
+          {["draft", "diajukan", "disetujui", "diterima"].map((s, i) => <li key={s} className="flex items-center gap-2">{i > 0 && "→"}<Status s={s} /></li>)}
+        </ol>
+        <form action={ubahStatus} className="flex flex-wrap gap-2 items-end">
+          <input type="hidden" name="kelompok_id" value={dipilih.id} />
+          {["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && (
+            <button name="aksi" value="ajukan" className="btn-utama" disabled={!F.cocok}>Ajukan ke imam</button>)}
+          {u.peran === "imam" && lk.status === "diajukan" && <button name="aksi" value="setujui" className="btn-utama">Setujui (Mengetahui KI)</button>}
+          {u.peran === "admin_desa" && lk.status === "disetujui" && <button name="aksi" value="terima" className="btn-utama">Terima di desa</button>}
+          {((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft")) && (<>
+            <input name="catatan" placeholder="Catatan pengembalian" className="input !w-64" />
+            <button name="aksi" value="kembalikan" className="btn-bahaya">Kembalikan ke draft</button></>)}
+        </form>
+        {lk.status === "draft" && !F.cocok && <p className="text-xs text-rose-600">Perbaiki pembulatan dulu sampai jumlahnya {angka(F.total)} So' sebelum diajukan.</p>}
+      </section>
+    </>
+  );
+}
