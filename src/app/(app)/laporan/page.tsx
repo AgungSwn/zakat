@@ -1,7 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
-import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah, cekMustahiqFitrah, setoranDesa } from "@/lib/data";
+import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah, cekMustahiqFitrah, setoranDesa, daftarAmil } from "@/lib/data";
+import { PilihAmil } from "@/components/PilihAmil";
 import { angka, rupiah, pctLabel, hurufJudul, titik, waktu, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status, statusLk } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
@@ -84,6 +85,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
   const edit = bolehUbah(u, p, lk);
   const mus = await cekMustahiqFitrah(p, dipilih.id, F.konversi.mustahiq);
   const sudahSetor = !!(await setoranDesa(p, dipilih.desa_id));
+  const [amilKel, amilDesa] = await Promise.all([daftarAmil("kelompok", dipilih.id), daftarAmil("desa", dipilih.desa_id)]);
   const setor = {
     sb: { so: F.konversi.sb, fitrah: F.rp.sb, maal: M.sum.sb },
     mustahiq: { so: null, fitrah: 0, maal: M.sum.mustahiq },
@@ -201,11 +203,11 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
           <form action={ubahStatus} className="flex flex-wrap gap-2 items-end print:hidden">
             <input type="hidden" name="kelompok_id" value={dipilih.id} />
             {["kelompok", "admin_desa"].includes(u.peran) && !lk.disetor_pada && <>
-              <div className="w-56"><label className="label">Nama yang menyerahkan</label><input name="nama" required placeholder="Nama amil kelompok" className="input" /></div>
+              <PilihAmil label="Nama yang menyerahkan" daftar={amilKel} tingkat="amil kelompok" />
               <button name="aksi" value="setor" className="btn-utama">Setor {rupiah(totFitrah + totMaal)} ke desa</button></>}
             {["kelompok", "admin_desa"].includes(u.peran) && lk.disetor_pada && <button name="aksi" value="batal_setor" className="btn-bahaya" formNoValidate>Batalkan setoran</button>}
             {u.peran === "admin_desa" && lk.disetor_pada && <>
-              <div className="w-56"><label className="label">Nama yang menerima</label><input name="nama" required placeholder="Nama amil desa" className="input" /></div>
+              <PilihAmil label="Nama yang menerima" daftar={amilDesa} tingkat="amil desa" />
               <button name="aksi" value="terima" className="btn-utama">Telah diterima</button></>}
           </form>
         )}
