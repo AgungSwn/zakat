@@ -217,7 +217,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
             <tbody>{ks.map((k, i) => (
               <tr key={k.id}><td className="text-slate-500">{i + 1}</td><td className="font-medium">{k.nama}</td>{daerah && <td className="text-slate-500">{k.nama_desa}</td>}
                 <td><input form="f-ki-kelompok" name={`kik_${k.id}`} defaultValue={lks[i].nama_ki_kelompok ?? ""} placeholder="—" className="input input-rapat !w-56" /></td>
-                <td className="num text-slate-600">{titik(lks[i].uang_per_so)}</td>
+                <td className="num text-slate-600">{lks[i].uang_per_so ? titik(lks[i].uang_per_so) : <span className="text-slate-400 italic">bebas</span>}</td>
                 <td className="num text-slate-600">{titik(lks[i].harga_jual_per_so)}</td></tr>
             ))}</tbody>
           </table></div>

@@ -13,7 +13,7 @@ export async function daftarDesa(): Promise<Desa[]> {
 export async function ambilDesa(id: number): Promise<Desa | undefined> {
   return ((await sql`SELECT id, kode, nama, nama_ki_desa FROM desa WHERE id = ${id}`) as Desa[])[0];
 }
-export type LapKel = PengaturanKelompok & Record<string, any> & { id: number; kelompok_id: number; status: string; uang_per_so: number };
+export type LapKel = PengaturanKelompok & Record<string, any> & { id: number; kelompok_id: number; status: string; uang_per_so: number | null };
 
 export async function periodeAktif(tahun?: number): Promise<Periode> {
   const rows = tahun

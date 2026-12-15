@@ -12,3 +12,6 @@ CREATE TABLE IF NOT EXISTS amil (
       OR (tingkat = 'kelompok' AND kelompok_id IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS amil_tingkat_idx ON amil (tingkat, desa_id, kelompok_id);
+
+-- Titipan uang / So' boleh kosong: kelompok yang tidak menentukan nominal, nominal tiap muzaki diketik bebas
+ALTER TABLE laporan_kelompok ALTER COLUMN uang_per_so DROP NOT NULL;
