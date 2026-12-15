@@ -181,7 +181,7 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-mode="hp"] .tabel th { white-space: normal !important; text-transform: none !important; line-height: 1.1; vertical-align: bottom; }
   html[data-cetak-mode="hp"] .tabel td:first-child { white-space: normal !important; }
   html[data-cetak-mode="hp"] .tabel .num, html[data-cetak-mode="hp"] .tabel-angka td.num, html[data-cetak-mode="hp"] .tabel-angka th.num { min-width: 0 !important; }
-  html[data-cetak-mode="hp"] .tabel input { max-width: 3.2em !important; font-size: 6.5px !important; text-align: right; }
+  html[data-cetak-mode="hp"] .tabel input { max-width: 5em !important; font-size: 6.5px !important; text-align: right; }
   html[data-cetak-mode="hp"] .lencana { font-size: 6.5px !important; padding: 0 3px !important; }
   html[data-cetak-mode="hp"] .baris-setor, html[data-cetak-mode="hp"] .baris-setor * { font-size: 8px !important; }
   html[data-cetak-mode="hp"] .baris-setor .text-\[11px\] { font-size: 6.5px !important; white-space: nowrap; }
@@ -203,4 +203,8 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   .ikon-stat { position: relative; overflow: hidden; box-shadow: none !important; }
   .ikon-stat::before { content: ""; position: absolute; inset: 0; border: 40px solid var(--tua); }
   .ikon-stat > * { position: relative; z-index: 1; }
+}
+@media print {
+  html[data-cetak-mode="hp"] .lencana { white-space: nowrap; }
+  html[data-cetak-bagian] main input::placeholder { color: transparent !important; }
 }

@@ -114,7 +114,7 @@ export default async function DistribusiMaal({ searchParams }: { searchParams: P
                         <InputRibuan name="rp" awal={Number(m.bagian_maal_rp)} className="input input-rapat !w-28 text-right" />
                         <button className="btn-garis !py-1 !px-2 text-xs">Simpan</button></form>
                     : rupiah(Number(m.bagian_maal_rp))}
-                    <div className={`text-[11px] mt-0.5 ${sama ? "text-hijau-700" : "text-amber-700"}`}>{sama ? "✓ sesuai saran" : `saran ${titik(s)}`}</div></td>
+                    <div className={`text-[11px] mt-0.5 print:hidden ${sama ? "text-hijau-700" : "text-amber-700"}`}>{sama ? "✓ sesuai saran" : `saran ${titik(s)}`}</div></td>
                   <td className="whitespace-nowrap">
                     {m.maal_diserahkan_pada
                       ? <form action={serahkan} className="flex items-center gap-2"><input type="hidden" name="id" value={m.id} />
