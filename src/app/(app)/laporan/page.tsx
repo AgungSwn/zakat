@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah, cekMustahiqFitrah, setoranDesa, daftarAmil, dapukanAmil } from "@/lib/data";
 import { KotakPIC } from "@/components/KotakPIC";
+import { Ttd } from "@/components/Ttd";
 import { PilihAmil } from "@/components/PilihAmil";
 import { angka, rupiah, pctLabel, hurufJudul, titik, waktu, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status, statusLk } from "@/components/ui";
@@ -204,10 +205,10 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
           </form>
         )}
         {lk.status !== "disetujui" && lk.status !== "diterima" && <p className="text-xs text-slate-500 print:hidden">Tombol setor ke desa muncul setelah laporan disetujui imam.</p>}
-        <div className="ttd hidden print:grid grid-cols-3 text-center text-sm pt-4">
-          <div>Yang menyerahkan,<br />Kelompok {dipilih.nama}<br /><br /><br />( {lk.nama_penyerah ?? "………………"} )<br /><span className="text-xs">{waktu(lk.disetor_pada)}</span></div>
-          <div>Yang menerima,<br />Desa<br /><br /><br />( {lk.nama_penerima ?? "………………"} )<br /><span className="text-xs">{lk.status === "diterima" ? waktu(lk.diterima_pada) : ""}</span></div>
-          <div>Mengetahui,<br />KI Kelompok<br /><br /><br />( {lk.nama_ki_kelompok ?? "………………"} )</div>
+        <div className="ttd hidden print:grid grid-cols-3 gap-4 pt-4">
+          <Ttd label="Yang menyerahkan" nama={lk.nama_penyerah} />
+          <Ttd label="Yang menerima" nama={lk.nama_penerima} />
+          <Ttd label="Mengetahui" nama={lk.nama_ki_kelompok} />
         </div>
       </section>
 

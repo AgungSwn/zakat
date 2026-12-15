@@ -158,7 +158,6 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-bagian] .tabel td { padding: 2px 6px !important; }
   html[data-cetak-mode="a4"] { font-size: 13px; }
   html[data-cetak-bagian] .ttd { break-inside: avoid; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
-  html[data-cetak-bagian] .ttd br + br + br { display: none; }
   html[data-cetak-bagian] section, html[data-cetak-bagian] table { break-inside: auto; }
   html[data-cetak-bagian] tr { break-inside: avoid; }
 }
