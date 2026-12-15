@@ -279,7 +279,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
                   <td>{m.status_keluarga}</td><td>{umurTampil(m) ?? "-"}</td>
                   <td>{m.kategori === "jamaah" ? "JM" : "SP"}</td>
                   <td>{edit
-                    ? <PilihBentuk key={`${m.bentuk}-${m.nominal_uang}`} aksi={ubahBentuk} kid={dipilih.id} id={m.id} bentuk={m.bentuk} nominal={m.nominal_uang} />
+                    ? <PilihBentuk key={`${m.bentuk}-${m.nominal_uang}`} aksi={ubahBentuk} kid={dipilih.id} id={m.id} bentuk={m.bentuk} nominal={m.nominal_uang} saran={lk.uang_per_so ?? undefined} />
                     : m.bentuk === "uang" ? `Uang ${m.nominal_uang ? rupiah(m.nominal_uang) : ""}` : "Beras"}</td>
                   <td className="whitespace-nowrap"><TombolBayar m={m} kid={dipilih.id} edit={edit} />{edit && <a href={url({ edit: m.id }) + "#ubah"} className="text-tosca-600 text-xs ml-2">Ubah</a>}</td>
                 </tr>

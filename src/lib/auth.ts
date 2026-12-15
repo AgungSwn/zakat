@@ -20,7 +20,12 @@ export type Lingkup = { desa: number | null; kelompok: number | null };
 
 /** Nama yang ditampilkan: akun KI desa (imam tanpa kelompok) memakai "Nama KI Desa" dari Pengaturan desa.
  *  Pakai di query yang menggabungkan pengguna p dengan desa d. */
-export const namaTampil = sql.unsafe("COALESCE(CASE WHEN p.peran = 'imam' AND p.kelompok_id IS NULL THEN NULLIF(TRIM(d.nama_ki_desa), '') END, p.nama) AS nama");
+// Nama tampil akun otomatis: KI desa dari desa.nama_ki_desa, KI kelompok dari nama KI kelompok tahun terbaru,
+// admin desa = "Amil Desa <desa>", pengurus kelompok = "Amil Kelompok <kelompok>".
+export const namaTampil = sql.unsafe(`COALESCE(CASE WHEN p.peran = 'imam' AND p.kelompok_id IS NULL THEN NULLIF(TRIM(d.nama_ki_desa), '')
+  WHEN p.peran = 'imam' THEN (SELECT NULLIF(TRIM(l.nama_ki_kelompok), '') FROM laporan_kelompok l WHERE l.kelompok_id = p.kelompok_id ORDER BY l.periode_id DESC LIMIT 1)
+  WHEN p.peran = 'admin_desa' AND d.nama IS NOT NULL THEN 'Amil Desa ' || d.nama
+  WHEN p.peran = 'kelompok' THEN (SELECT 'Amil Kelompok ' || kx.nama FROM kelompok kx WHERE kx.id = p.kelompok_id) END, p.nama) AS nama`);
 
 const COOKIE = "zakat_sesi";
 const key = () => new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secret-ganti");
