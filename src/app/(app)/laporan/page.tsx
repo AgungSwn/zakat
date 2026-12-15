@@ -161,12 +161,12 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
       <section className="kartu space-y-2">
         <h2 className="font-semibold text-tosca-800">Zakat Maal, Tijaroh, Zuru' dan Ternak</h2>
         <div className="overflow-x-auto"><table className="tabel">
-          <thead><tr><th>Nama</th><th>Jenis</th><th className="num">Jumlah</th>{BAGIAN.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}</th>)}</tr></thead>
+          <thead><tr><th>Kelompok</th><th className="num">Muzaki</th><th className="num">Jumlah</th>{BAGIAN.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}</th>)}</tr></thead>
           <tbody>
-            {M.baris.map((r) => <tr key={r.id}><td>{r.nama_muzaki}</td><td className="capitalize">{r.jenis}</td><td className="num">{rupiah(r.jumlah)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(r.bagian[b])}</td>)}</tr>)}
-            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah</td><td className="num">{rupiah(M.total)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(M.sum[b])}</td>)}</tr>
+            <tr className="font-semibold bg-tosca-50"><td>{dipilih.nama}</td><td className="num">{M.baris.length || "-"}</td><td className="num">{rupiah(M.total)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(M.sum[b])}</td>)}</tr>
           </tbody>
         </table></div>
+        <p className="text-xs text-slate-500 print:hidden">Rincian per muzaki ada di menu <a href={`/maal?k=${dipilih.id}`} className="underline">Zakat Maal</a>.</p>
       </section>
 
       <section className={`kartu space-y-2 border-l-4 ${lk.status === "diterima" ? "border-l-hijau-600" : lk.disetor_pada ? "border-l-amber-400" : "border-l-slate-300"}`}>
