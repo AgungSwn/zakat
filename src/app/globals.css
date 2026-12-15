@@ -187,3 +187,20 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-mode="hp"] .baris-setor .text-\[11px\] { font-size: 6.5px !important; white-space: nowrap; }
 }
 @media print { html[data-cetak-mode="hp"] .tabel tr.font-semibold td { font-weight: 600 !important; } html[data-cetak-mode="hp"] .tabel { font-variant-numeric: tabular-nums; } }
+
+/* Kotak angka (Stat) tetap berwarna saat dicetak walau opsi "Grafik latar" di dialog cetak mati:
+   warna dibuat dari garis tepi tebal (garis selalu tercetak), bukan dari latar. */
+.nuansa-hijau { --latar: var(--lembut-hijau); --tua: var(--color-hijau-700); }
+.nuansa-tosca { --latar: var(--lembut-tosca); --tua: var(--color-tosca-500); }
+.nuansa-emas  { --latar: var(--lembut-emas);  --tua: var(--color-emas-400); }
+.nuansa-biru  { --latar: var(--lembut-biru);  --tua: #0ea5e9; }
+.nuansa-ungu  { --latar: var(--lembut-ungu);  --tua: #8b5cf6; }
+.nuansa-pink  { --latar: var(--lembut-pink);  --tua: #fb7185; }
+@media print {
+  .stat > .absolute { display: none !important; }
+  .stat::before { content: ""; position: absolute; inset: 0; border: 400px solid var(--latar); pointer-events: none; }
+  .stat > * { position: relative; z-index: 1; }
+  .ikon-stat { position: relative; overflow: hidden; box-shadow: none !important; }
+  .ikon-stat::before { content: ""; position: absolute; inset: 0; border: 40px solid var(--tua); }
+  .ikon-stat > * { position: relative; z-index: 1; }
+}
