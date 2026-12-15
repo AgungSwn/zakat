@@ -162,3 +162,7 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-bagian] section, html[data-cetak-bagian] table { break-inside: auto; }
   html[data-cetak-bagian] tr { break-inside: avoid; }
 }
+/* Tabel terakhir + tanda tangan pindah halaman bersama, jadi tanda tangan tidak pernah sendirian di halaman baru */
+@media print {
+  html[data-cetak-bagian] section.jaga-ttd { break-inside: avoid; page-break-inside: avoid; }
+}

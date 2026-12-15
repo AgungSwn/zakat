@@ -169,7 +169,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         <p className="text-xs text-slate-500 print:hidden">Rincian per muzaki ada di menu <a href={`/maal?k=${dipilih.id}`} className="underline">Zakat Maal</a>.</p>
       </section>
 
-      <section className={`kartu space-y-2 border-l-4 ${lk.status === "diterima" ? "border-l-hijau-600" : lk.disetor_pada ? "border-l-amber-400" : "border-l-slate-300"}`}>
+      <section className={`jaga-ttd kartu space-y-2 border-l-4 ${lk.status === "diterima" ? "border-l-hijau-600" : lk.disetor_pada ? "border-l-amber-400" : "border-l-slate-300"}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke desa</h2>
           <span className={`lencana ${lk.status === "diterima" ? "bg-hijau-800 text-emas-300" : lk.disetor_pada ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>

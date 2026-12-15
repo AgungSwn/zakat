@@ -132,7 +132,7 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
         <p className="text-xs text-slate-500">Maal langsung ke desa dibagi {pctLabel(Number(p.desa_pct_sb_daerah))} SB · {pctLabel(Number(p.desa_pct_mustahiq))} mustahiq · {pctLabel(Number(p.desa_pct_amil_desa))} amil desa · {pctLabel(Number(p.desa_pct_amil_daerah))} amil daerah.</p>
       </section>
 
-      <section id="cetak-setoran" className={`kartu space-y-3 border-l-4 ${setoran?.status === "diterima" ? "border-l-hijau-600" : setoran ? "border-l-amber-400" : "border-l-slate-300"}`}>
+      <section id="cetak-setoran" className={`jaga-ttd kartu space-y-3 border-l-4 ${setoran?.status === "diterima" ? "border-l-hijau-600" : setoran ? "border-l-amber-400" : "border-l-slate-300"}`}>
         <div className="cetak-saja text-center mb-2">
           <div className="font-bold text-base">SETORAN ZAKAT DESA {desa.nama.toUpperCase()} KE DAERAH MALANG KOTA</div>
           <div className="text-sm">Tahun {p.tahun}</div>
