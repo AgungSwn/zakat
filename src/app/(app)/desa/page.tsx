@@ -191,7 +191,7 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
           {u.peran === "admin_daerah" && setoran && <button name="aksi" value="kembalikan" className="btn-bahaya">Kembalikan ke desa</button>}
         </form>
 
-        <div className="cetak-saja pt-8">
+        <div className="ttd cetak-saja pt-4">
           <div className="grid grid-cols-2 text-center text-sm gap-4">
             <div>Yang menyerahkan,<br />Desa {desa.nama}<br /><br /><br />( {setoran?.nama_penyerah ?? "………………"} )<br /><span className="text-xs">{waktu(setoran?.disetor_pada)}</span></div>
             <div>Yang menerima,<br />Daerah Malang Kota<br /><br /><br />( {setoran?.nama_penerima ?? "………………"} )<br /><span className="text-xs">{setoran?.status === "diterima" ? waktu(setoran.diterima_pada) : ""}</span></div>

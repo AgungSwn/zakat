@@ -204,7 +204,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
           </form>
         )}
         {lk.status !== "disetujui" && lk.status !== "diterima" && <p className="text-xs text-slate-500 print:hidden">Tombol setor ke desa muncul setelah laporan disetujui imam.</p>}
-        <div className="hidden print:grid grid-cols-3 text-center text-sm pt-10">
+        <div className="ttd hidden print:grid grid-cols-3 text-center text-sm pt-4">
           <div>Yang menyerahkan,<br />Kelompok {dipilih.nama}<br /><br /><br />( {lk.nama_penyerah ?? "………………"} )<br /><span className="text-xs">{waktu(lk.disetor_pada)}</span></div>
           <div>Yang menerima,<br />Desa<br /><br /><br />( {lk.nama_penerima ?? "………………"} )<br /><span className="text-xs">{lk.status === "diterima" ? waktu(lk.diterima_pada) : ""}</span></div>
           <div>Mengetahui,<br />KI Kelompok<br /><br /><br />( {lk.nama_ki_kelompok ?? "………………"} )</div>
