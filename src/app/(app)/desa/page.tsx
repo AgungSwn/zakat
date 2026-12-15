@@ -86,7 +86,7 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
   ];
   return (
     <>
-      <div className="flex justify-between items-center gap-2"><div><h1 className="judul">Laporan Desa {desa.nama} {p.tahun}</h1>
+      <div className="flex flex-wrap justify-between items-center gap-2"><div><h1 className="judul">Laporan Desa {desa.nama} {p.tahun}</h1>
         <div className="mt-1"><span className={`lencana ${setoran?.status === "diterima" ? "bg-hijau-800 text-emas-300" : setoran ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
           {setoran?.status === "diterima" ? `✓ Setoran telah diterima daerah · ${waktu(setoran.diterima_pada)}` : setoran ? `Disetor ${waktu(setoran.disetor_pada)}, menunggu daerah` : "Belum setor ke daerah"}</span></div></div><Cetak /></div>
       {semuaDesa.length > 0 && (
