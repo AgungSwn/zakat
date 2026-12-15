@@ -86,12 +86,12 @@ html, body, *, *::before, *::after, input, button, select, option, optgroup, tex
   --lembut-hijau: #eaf7ef; --lembut-tosca: #e6f6f4; --lembut-emas: #fdf4dc;
   --lembut-biru: #e9f1fd; --lembut-ungu: #f1ecfb; --lembut-pink: #fdecf2;
 }
-.nuansa-hijau { background-image: linear-gradient(135deg, var(--lembut-hijau), #fff 65%); border-color: #c9ebd7; }
-.nuansa-tosca { background-image: linear-gradient(135deg, var(--lembut-tosca), #fff 65%); border-color: var(--color-tosca-200); }
-.nuansa-emas  { background-image: linear-gradient(135deg, var(--lembut-emas), #fff 65%); border-color: #f3e1ad; }
-.nuansa-biru  { background-image: linear-gradient(135deg, var(--lembut-biru), #fff 65%); border-color: #cfe0fa; }
-.nuansa-ungu  { background-image: linear-gradient(135deg, var(--lembut-ungu), #fff 65%); border-color: #dfd3f5; }
-.nuansa-pink  { background-image: linear-gradient(135deg, var(--lembut-pink), #fff 65%); border-color: #f6d0de; }
+.nuansa-hijau { background-color: var(--lembut-hijau); background-image: linear-gradient(135deg, var(--lembut-hijau), rgb(255 255 255 / .55)); border-color: #c9ebd7; }
+.nuansa-tosca { background-color: var(--lembut-tosca); background-image: linear-gradient(135deg, var(--lembut-tosca), rgb(255 255 255 / .55)); border-color: var(--color-tosca-200); }
+.nuansa-emas  { background-color: var(--lembut-emas); background-image: linear-gradient(135deg, var(--lembut-emas), rgb(255 255 255 / .55)); border-color: #f3e1ad; }
+.nuansa-biru  { background-color: var(--lembut-biru); background-image: linear-gradient(135deg, var(--lembut-biru), rgb(255 255 255 / .55)); border-color: #cfe0fa; }
+.nuansa-ungu  { background-color: var(--lembut-ungu); background-image: linear-gradient(135deg, var(--lembut-ungu), rgb(255 255 255 / .55)); border-color: #dfd3f5; }
+.nuansa-pink  { background-color: var(--lembut-pink); background-image: linear-gradient(135deg, var(--lembut-pink), rgb(255 255 255 / .55)); border-color: #f6d0de; }
 main > .kartu:nth-child(6n+1) { background-image: linear-gradient(135deg, var(--lembut-tosca), #fff 60%); }
 main > .kartu:nth-child(6n+2) { background-image: linear-gradient(135deg, var(--lembut-emas), #fff 60%); }
 main > .kartu:nth-child(6n+3) { background-image: linear-gradient(135deg, var(--lembut-biru), #fff 60%); }
@@ -100,7 +100,12 @@ main > .kartu:nth-child(6n+5) { background-image: linear-gradient(135deg, var(--
 main > .kartu:nth-child(6n)   { background-image: linear-gradient(135deg, var(--lembut-pink), #fff 60%); }
 .tabel tbody tr.baris-titip td { background-color: #fff8e6; }
 .tabel tbody tr.baris-ikror td { background-color: #eef8f2; }
-@media print { .kartu, [class*="nuansa-"] { background-image: none !important; } }
+@media print {
+  .kartu { background-image: none !important; }
+  /* Kotak angka tetap berwarna lembut saat dicetak, ikon tetap terlihat */
+  [class*="nuansa-"] { background-image: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  [class*="nuansa-"] * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 
 /* Tabel ringkas: satu data satu baris, kolom selebar isinya, huruf menyesuaikan layar */
 .tabel-ringkas { width: max-content; min-width: 100%; }
