@@ -91,7 +91,7 @@ export async function TabAmil({ a, d }: { a?: string; d?: string }) {
       ))}
       <form id="f-amil-baru" action={simpanAmil}><input type="hidden" name="tingkat" value={tingkat} /></form>
       <div className="overflow-x-auto"><table className="tabel tabel-isian">
-        <thead><tr><th className="w-10">No</th>{tingkat !== "daerah" && <th>Desa</th>}{tingkat === "kelompok" && <th>Kelompok</th>}<th>Nama</th><th>Keterangan</th><th>Aktif</th><th></th></tr></thead>
+        <thead><tr><th className="w-10">No</th>{tingkat !== "daerah" && <th>Desa</th>}{tingkat === "kelompok" && <th>Kelompok</th>}<th>Nama</th><th>Dapukan</th><th>Aktif</th><th></th></tr></thead>
         <tbody>
           {rows.map((x, i) => {
             const f = `f-amil${x.id}`;
@@ -101,7 +101,7 @@ export async function TabAmil({ a, d }: { a?: string; d?: string }) {
                 {tingkat === "desa" && <td>{pilihDesa(x.desa_id, f)}</td>}
                 {tingkat === "kelompok" && <><td className="text-slate-500">{namaDesa(x.desa_id)}</td><td>{pilihKel(x.kelompok_id, f)}</td></>}
                 <td><input form={f} name="nama" defaultValue={x.nama} className="input input-rapat !w-56" required /></td>
-                <td><input form={f} name="keterangan" defaultValue={x.keterangan ?? ""} placeholder="jabatan / no. HP" className="input input-rapat !w-48" /></td>
+                <td><input form={f} name="keterangan" defaultValue={x.keterangan ?? ""} placeholder="mis. Ketua, Bendahara" className="input input-rapat !w-48" /></td>
                 <td className="text-center"><input form={f} type="checkbox" name="aktif" defaultChecked={x.aktif} /></td>
                 <td className="whitespace-nowrap"><button form={f} className="btn-garis !py-1 !px-3">Simpan</button>
                   <form action={hapusAmil} className="inline"><input type="hidden" name="id" value={x.id} /><button className="text-xs text-rose-600 ml-2">Hapus</button></form></td>
@@ -113,7 +113,7 @@ export async function TabAmil({ a, d }: { a?: string; d?: string }) {
             {tingkat === "desa" && <td>{pilihDesa(undefined, "f-amil-baru")}</td>}
             {tingkat === "kelompok" && <><td></td><td>{pilihKel(undefined, "f-amil-baru")}</td></>}
             <td><input form="f-amil-baru" name="nama" placeholder={`Nama ${TINGKAT.find(([t]) => t === tingkat)![1].toLowerCase()} baru`} className="input input-rapat !w-56" required /></td>
-            <td><input form="f-amil-baru" name="keterangan" placeholder="jabatan / no. HP" className="input input-rapat !w-48" /></td>
+            <td><input form="f-amil-baru" name="keterangan" placeholder="mis. Ketua, Bendahara" className="input input-rapat !w-48" /></td>
             <td></td>
             <td><button form="f-amil-baru" className="btn-utama !py-1 !px-3">Tambah</button></td>
           </tr>

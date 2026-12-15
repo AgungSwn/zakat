@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
-import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa } from "@/lib/data";
+import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa, daftarAmil } from "@/lib/data";
+import { PilihAmil } from "@/components/PilihAmil";
 import { angka, rupiah, pctLabel, hurufJudul, LABEL_BAGIAN, BAGIAN, waktu } from "@/lib/hitung";
 import { Status, Stat, Peringatan, statusLk } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
@@ -56,6 +57,7 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
   const D = await ringkasanDesa(p, desa.id);
   const S = await hitungSetoran(desa.id);
   const setoran = await setoranDesa(p, desa.id);
+  const [amilDesa, amilDaerah] = await Promise.all([daftarAmil("desa", desa.id), daftarAmil("daerah")]);
   const mustahiq = (await sql`SELECT m.nama, m.kategori, m.bagian_fitrah_so, m.diserahkan, to_char(m.diserahkan_pada, 'YYYY-MM-DD') AS diserahkan_pada, k.nama AS kelompok FROM mustahiq m JOIN kelompok k ON k.id = m.kelompok_id
      WHERE m.periode_id=${p.id} AND k.desa_id=${desa.id} ORDER BY k.urutan, m.id`) as { nama: string; kategori: number; bagian_fitrah_so: string; kelompok: string; diserahkan: boolean; diserahkan_pada: string | null }[];
   const belum = D.kel.filter((x) => x.lk.status !== "diterima");
@@ -186,11 +188,11 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
         <form action={aksiSetoran} className="flex flex-wrap gap-2 items-end print:hidden">
           <input type="hidden" name="desa_id" value={desa.id} />
           {u.peran === "admin_desa" && !setoran && !p.dikunci && <>
-            <div className="w-56"><label className="label">Nama yang menyerahkan</label><input name="nama" required placeholder="Nama petugas desa" className="input" /></div>
+            <PilihAmil label="Nama yang menyerahkan" daftar={amilDesa} tingkat="amil desa" />
             <button name="aksi" value="setor" className="btn-utama" disabled={!S.siap}>Setor {rupiah(S.jumlah)} ke daerah</button></>}
           {u.peran === "admin_desa" && setoran?.status === "disetor" && <button name="aksi" value="batal" className="btn-bahaya">Batalkan setoran</button>}
           {u.peran === "admin_daerah" && setoran?.status === "disetor" && <>
-            <div className="w-56"><label className="label">Nama yang menerima</label><input name="nama" required placeholder="Nama petugas daerah" className="input" /></div>
+            <PilihAmil label="Nama yang menerima" daftar={amilDaerah} tingkat="amil daerah" />
             <div className="w-56"><label className="label">Catatan (opsional)</label><input name="catatan" className="input" /></div>
             <button name="aksi" value="terima" className="btn-utama">Telah diterima</button></>}
           {u.peran === "admin_daerah" && setoran && <button name="aksi" value="kembalikan" className="btn-bahaya">Kembalikan ke desa</button>}

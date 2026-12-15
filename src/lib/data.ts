@@ -143,3 +143,13 @@ export async function setoranDesa(p: Periode, desaId: number): Promise<Setoran |
 export async function semuaSetoran(p: Periode): Promise<Setoran[]> {
   return (await sql`SELECT * FROM setoran_desa WHERE periode_id = ${p.id}`) as Setoran[];
 }
+
+/** Nama amil aktif (dari Pengaturan → Amil) untuk pilihan PIC serah terima. */
+export async function daftarAmil(tingkat: "daerah" | "desa" | "kelompok", id?: number): Promise<string[]> {
+  const r = tingkat === "daerah"
+    ? await sql`SELECT nama FROM amil WHERE aktif AND tingkat='daerah' ORDER BY id`
+    : tingkat === "desa"
+      ? await sql`SELECT nama FROM amil WHERE aktif AND tingkat='desa' AND desa_id=${id ?? 0} ORDER BY id`
+      : await sql`SELECT nama FROM amil WHERE aktif AND tingkat='kelompok' AND kelompok_id=${id ?? 0} ORDER BY id`;
+  return r.map((x) => String(x.nama));
+}
