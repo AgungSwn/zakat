@@ -83,7 +83,7 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
     <>
       <div className="flex justify-between items-center gap-2"><div><h1 className="judul">Laporan Desa {desa.nama} {p.tahun}</h1>
         <div className="mt-1"><span className={`lencana ${setoran?.status === "diterima" ? "bg-hijau-800 text-emas-300" : setoran ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
-          {setoran?.status === "diterima" ? "✓ Setoran telah diterima daerah" : setoran ? "Disetor, menunggu daerah" : "Belum setor ke daerah"}</span></div></div><Cetak /></div>
+          {setoran?.status === "diterima" ? `✓ Setoran telah diterima daerah · ${waktu(setoran.diterima_pada)}` : setoran ? `Disetor ${waktu(setoran.disetor_pada)}, menunggu daerah` : "Belum setor ke daerah"}</span></div></div><Cetak /></div>
       {semuaDesa.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1 print:hidden">
           {semuaDesa.map((d) => <a key={d.id} href={`/desa?d=${d.id}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${d.id === desa.id ? "bg-hijau-700 text-white border-hijau-700" : "bg-white border-tosca-200 text-tosca-800"}`}>{d.nama}</a>)}
@@ -136,7 +136,7 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
           <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke daerah</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span className={`lencana ${setoran?.status === "diterima" ? "bg-hijau-800 text-emas-300" : setoran ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
-              {setoran?.status === "diterima" ? "✓ Telah diterima daerah" : setoran ? "Disetor, menunggu daerah" : "Belum disetor"}</span>
+              {setoran?.status === "diterima" ? `✓ Telah diterima daerah · ${waktu(setoran.diterima_pada)}` : setoran ? `Disetor ${waktu(setoran.disetor_pada)}, menunggu daerah` : "Belum disetor"}</span>
             <CetakBagian target="cetak-setoran" />
           </div>
         </div>
@@ -198,8 +198,8 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
 
         <div className="cetak-saja pt-8">
           <div className="grid grid-cols-2 text-center text-sm gap-4">
-            <div>Yang menyerahkan,<br />Desa {desa.nama}<br /><br /><br />( {setoran?.nama_penyerah ?? "………………"} )</div>
-            <div>Yang menerima,<br />Daerah Malang Kota<br /><br /><br />( {setoran?.nama_penerima ?? "………………"} )</div>
+            <div>Yang menyerahkan,<br />Desa {desa.nama}<br /><br /><br />( {setoran?.nama_penyerah ?? "………………"} )<br /><span className="text-xs">{waktu(setoran?.disetor_pada)}</span></div>
+            <div>Yang menerima,<br />Daerah Malang Kota<br /><br /><br />( {setoran?.nama_penerima ?? "………………"} )<br /><span className="text-xs">{setoran?.status === "diterima" ? waktu(setoran.diterima_pada) : ""}</span></div>
           </div>
           <div className="text-center text-sm mt-6">Mengetahui, KI Desa<br /><br /><br />( {desa.nama_ki_desa ?? "………………"} )</div>
         </div>

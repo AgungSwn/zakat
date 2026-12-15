@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ringkasanDaerah, semuaSetoran, type Periode, type Setoran } from "@/lib/data";
-import { angka, rupiah } from "@/lib/hitung";
+import { angka, rupiah, waktu } from "@/lib/hitung";
 import { Stat } from "@/components/ui";
 import { Ikon } from "@/components/Ikon";
 
@@ -91,7 +91,7 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
 }
 
 function LencanaSetoran({ s, panjang = false }: { s?: Setoran; panjang?: boolean }) {
-  if (s?.status === "diterima") return <span className="lencana bg-hijau-800 text-emas-300">{panjang ? "✓ Diterima" : "✓"}</span>;
-  if (s) return <span className="lencana bg-amber-100 text-amber-800">{panjang ? `Disetor ${rupiah(Number(s.jumlah))}` : "Disetor"}</span>;
+  if (s?.status === "diterima") return <span className="lencana bg-hijau-800 text-emas-300">{panjang ? `✓ Diterima ${waktu(s.diterima_pada)}` : "✓"}</span>;
+  if (s) return <span className="lencana bg-amber-100 text-amber-800">{panjang ? `Disetor ${rupiah(Number(s.jumlah))} · ${waktu(s.disetor_pada)}` : "Disetor"}</span>;
   return panjang ? <span className="lencana bg-slate-100 text-slate-500">Belum setor</span> : null;
 }

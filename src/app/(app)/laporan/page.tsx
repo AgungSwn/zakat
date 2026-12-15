@@ -169,7 +169,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke desa</h2>
           <span className={`lencana ${lk.status === "diterima" ? "bg-hijau-800 text-emas-300" : lk.disetor_pada ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
-            {lk.status === "diterima" ? `✓ Telah diterima desa${lk.nama_penerima ? ` · ${lk.nama_penerima}` : ""}` : lk.disetor_pada ? "Disetor, menunggu desa" : "Belum disetor"}</span>
+            {lk.status === "diterima" ? `✓ Telah diterima desa${lk.nama_penerima ? ` · ${lk.nama_penerima}` : ""} · ${waktu(lk.diterima_pada)}` : lk.disetor_pada ? `Disetor ${waktu(lk.disetor_pada)}, menunggu desa` : "Belum disetor"}</span>
         </div>
         <div className="overflow-x-auto"><table className="tabel">
           <thead><tr><th>Bagian</th><th className="num">Fitrah (So')</th><th className="num">Fitrah (Rp)</th><th className="num">Maal (Rp)</th><th className="num">Total</th></tr></thead>
@@ -211,8 +211,8 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         )}
         {lk.status !== "disetujui" && lk.status !== "diterima" && <p className="text-xs text-slate-500 print:hidden">Tombol setor ke desa muncul setelah laporan disetujui imam.</p>}
         <div className="hidden print:grid grid-cols-3 text-center text-sm pt-10">
-          <div>Yang menyerahkan,<br />Kelompok {dipilih.nama}<br /><br /><br />( {lk.nama_penyerah ?? "………………"} )</div>
-          <div>Yang menerima,<br />Desa<br /><br /><br />( {lk.nama_penerima ?? "………………"} )</div>
+          <div>Yang menyerahkan,<br />Kelompok {dipilih.nama}<br /><br /><br />( {lk.nama_penyerah ?? "………………"} )<br /><span className="text-xs">{waktu(lk.disetor_pada)}</span></div>
+          <div>Yang menerima,<br />Desa<br /><br /><br />( {lk.nama_penerima ?? "………………"} )<br /><span className="text-xs">{lk.status === "diterima" ? waktu(lk.diterima_pada) : ""}</span></div>
           <div>Mengetahui,<br />KI Kelompok<br /><br /><br />( {lk.nama_ki_kelompok ?? "………………"} )</div>
         </div>
       </section>
