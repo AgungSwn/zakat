@@ -134,13 +134,6 @@ export async function cekMustahiqFitrah(p: Periode, kelompokId: number, hakSo: n
   return { so, hak: hakSo, n: Number(r.n), pas: Math.abs(so - hakSo) < 0.001 };
 }
 
-/** Bagian maal mustahiq satu desa (dibagi desa ke mustahiq semua kelompoknya). */
-export async function cekMustahiqMaal(p: Periode, desaId: number, hakRp: number) {
-  const r = (await sql`SELECT COALESCE(SUM(m.bagian_maal_rp), 0) AS rp FROM mustahiq m JOIN kelompok k ON k.id = m.kelompok_id WHERE m.periode_id = ${p.id} AND k.desa_id = ${desaId}`)[0];
-  const rp = Number(r.rp);
-  return { rp, hak: hakRp, pas: rp === hakRp };
-}
-
 export type Setoran = { id: number; desa_id: number; status: "disetor" | "diterima"; jumlah: number; rincian: Record<string, number> | null; disetor_pada: string; diterima_pada: string | null; catatan: string | null };
 
 /** Setoran desa ke daerah tahun ini (undefined = belum disetor). */
