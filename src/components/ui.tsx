@@ -76,10 +76,10 @@ const NUANSA = { hijau: "nuansa-hijau", emas: "nuansa-emas", tosca: "nuansa-tosc
 
 export function Stat({ label, nilai, sub, ikon, aksen = "tosca" }: { label: string; nilai: React.ReactNode; sub?: React.ReactNode; ikon?: NamaIkon; aksen?: keyof typeof AKSEN }) {
   return (
-    <div className={`kartu !p-4 relative overflow-hidden ${NUANSA[aksen]}`}>
+    <div className={`kartu stat !p-4 relative overflow-hidden ${NUANSA[aksen]}`}>
       <div className={`absolute -right-6 -top-6 h-20 w-20 rounded-full bg-gradient-to-br opacity-10 ${AKSEN[aksen]}`} />
       <div className="flex items-start gap-3">
-        {ikon && <div className={`shrink-0 grid place-items-center h-10 w-10 rounded-xl bg-gradient-to-br shadow-md ${AKSEN[aksen]}`}><Ikon n={ikon} /></div>}
+        {ikon && <div className={`ikon-stat shrink-0 grid place-items-center h-10 w-10 rounded-xl bg-gradient-to-br shadow-md ${AKSEN[aksen]}`}><Ikon n={ikon} /></div>}
         <div className="min-w-0">
           <div className="text-xs text-slate-500">{label}</div>
           <div className="text-[15px] sm:text-lg md:text-xl font-semibold text-hijau-900 tabular-nums whitespace-nowrap">{nilai}</div>
