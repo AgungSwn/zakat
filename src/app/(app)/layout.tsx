@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { wajibLogin, hapusSesi } from "@/lib/auth";
 import { Nav, type ItemNav } from "@/components/Nav";
 import { sql } from "@/lib/db";
+import { catatAkses } from "@/lib/akses";
 
 async function keluar() {
   "use server";
@@ -10,12 +11,14 @@ async function keluar() {
   redirect("/login");
 }
 
-const NAMA_PERAN = { admin_daerah: "Admin Daerah", admin_desa: "Admin Desa", kelompok: "Pengurus Kelompok", imam: "Imam" } as const;
+const NAMA_PERAN = { admin_daerah: "Admin Daerah", admin_desa: "Admin Desa", kelompok: "Pengurus Kelompok", imam: "Imam", operator: "Operator" } as const;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const u = await wajibLogin();
+  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok", "imam", "operator");
+  await catatAkses("aktif", u, { jedaMenit: 30 });
   const imamDesa = u.peran === "imam" && u.kelompok_id == null;
-  const items: ItemNav[] = [
+  const operator = u.peran === "operator";
+  const items: ItemNav[] = operator ? [{ href: "/pantau", label: "Pantau Akses", ikon: "dokumen" }] : [
     { href: "/", label: "Beranda", ikon: "rumah" },
     { href: "/muzaki", label: "Daftar Muzaki", ikon: "orang" },
     { href: "/maal", label: "Zakat Maal", ikon: "koin" },
@@ -27,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (daerah) items.splice(1, 0, { href: "/daerah", label: "Rekap Daerah", ikon: "dokumen" });
   if (u.peran === "admin_desa") items.push({ href: "/amil", label: "Amil Desa", ikon: "amil" });
   if (daerah) items.push({ href: "/distribusi", label: "Distribusi Maal", ikon: "koin" });
+  if (daerah) items.push({ href: "/pantau", label: "Pantau Akses", ikon: "dokumen" });
   if (daerah) items.push({ href: "/pengaturan", label: "Pengaturan", ikon: "gir" });
   const wilayah = u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah";
   const DAERAH = "Daerah Malang Kota";
@@ -52,7 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <button className="btn-garis !py-1 !px-3 max-md:!border-white/40 max-md:!text-white">Keluar</button>
           </form>
         </header>
-        <main className="p-4 md:p-8 pb-24 md:pb-8 space-y-4 max-w-6xl">{children}<PantauSetoran /></main>
+        <main className="p-4 md:p-8 pb-24 md:pb-8 space-y-4 max-w-6xl">{children}{!operator && <PantauSetoran />}</main>
       </div>
       <Nav items={items} jenis="bawah" />
     </div>

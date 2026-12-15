@@ -6,7 +6,7 @@ import { Peringatan } from "@/components/ui";
 
 async function gantiSandi(f: FormData) {
   "use server";
-  const u = await wajibLogin();
+  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok", "imam", "operator");
   const lama = String(f.get("lama") ?? "");
   const baru = String(f.get("baru") ?? "");
   const ulang = String(f.get("ulang") ?? "");
@@ -20,7 +20,7 @@ async function gantiSandi(f: FormData) {
 }
 
 export default async function GantiSandi({ searchParams }: { searchParams: Promise<{ e?: string; ok?: string }> }) {
-  const u = await wajibLogin();
+  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok", "imam", "operator");
   const sp = await searchParams;
   const err = { pendek: "Sandi baru minimal 5 karakter.", beda: "Ulangi sandi baru tidak sama.", lama: "Sandi lama salah." }[sp.e ?? ""];
   return (
