@@ -17,7 +17,7 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat ikon="dokumen" aksen="hijau" label="Setoran diterima daerah" nilai={rupiah(sudahTerima)} sub={`dari ${rupiah(T.setor)} · ${nDiterima} desa diterima${nMenunggu ? `, ${nMenunggu} menunggu` : ""}`} />
         <Stat ikon="koin" aksen="emas" label="Sabilillah (SB daerah)" nilai={rupiah(T.sb)} sub={`fitrah ${angka(T.sbSo)} So'`} />
-        <Stat ikon="tangan" aksen="tosca" label="Mustahiq maal 45%" nilai={rupiah(T.mustahiq)} />
+        <Stat ikon="tangan" aksen="biru" label="Mustahiq maal 45%" nilai={rupiah(T.mustahiq)} />
         <Stat ikon="amil" aksen="ungu" label="Amil daerah" nilai={rupiah(T.amilDaerah)} sub={`fitrah ${angka(T.amilDaerahSo)} So'`} />
       </div>
 
