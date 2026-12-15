@@ -1,3 +1,4 @@
+import { PantauSetoran } from "@/components/PantauSetoran";
 import { redirect } from "next/navigation";
 import { wajibLogin, hapusSesi } from "@/lib/auth";
 import { Nav, type ItemNav } from "@/components/Nav";
@@ -51,7 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <button className="btn-garis !py-1 !px-3 max-md:!border-white/40 max-md:!text-white">Keluar</button>
           </form>
         </header>
-        <main className="p-4 md:p-8 pb-24 md:pb-8 space-y-4 max-w-6xl">{children}</main>
+        <main className="p-4 md:p-8 pb-24 md:pb-8 space-y-4 max-w-6xl">{children}<PantauSetoran /></main>
       </div>
       <Nav items={items} jenis="bawah" />
     </div>
