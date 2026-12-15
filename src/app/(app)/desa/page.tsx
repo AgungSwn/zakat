@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
-import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa, cekMustahiqMaal } from "@/lib/data";
+import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa } from "@/lib/data";
 import { angka, rupiah, pctLabel, LABEL_BAGIAN, BAGIAN } from "@/lib/hitung";
 import { Status, Stat, Peringatan } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
@@ -13,11 +13,9 @@ async function hitungSetoran(desaId: number) {
   const D = await ringkasanDesa(p, desaId);
   const rincian = { sb: D.fitrah.sbRp + D.maal.sb, mustahiq: D.maal.mustahiq, amil: D.fitrah.amilDaerahRp + D.maal.amilDaerah };
   const jumlah = rincian.sb + rincian.mustahiq + rincian.amil;
-  const maalMus = await cekMustahiqMaal(p, desaId, D.maal.mustahiq);
   const belum = D.kel.filter((x) => x.lk.status !== "diterima");
   const syarat = [
     { ok: D.kel.length > 0 && belum.length === 0, teks: belum.length ? `Semua laporan kelompok diterima desa (belum: ${belum.map((x) => x.k.nama).join(", ")})` : "Semua laporan kelompok diterima desa" },
-    { ok: maalMus.pas, teks: `Bagian maal mustahiq dibagi pas: ${rupiah(maalMus.rp)} dari ${rupiah(maalMus.hak)}` },
   ];
   return { p, D, rincian, jumlah, syarat, siap: syarat.every((x) => x.ok) };
 }
@@ -57,9 +55,8 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
   const D = await ringkasanDesa(p, desa.id);
   const S = await hitungSetoran(desa.id);
   const setoran = await setoranDesa(p, desa.id);
-  const mustahiq = (await sql`SELECT m.nama, m.kategori, m.bagian_maal_rp, m.diserahkan, to_char(m.diserahkan_pada, 'YYYY-MM-DD') AS diserahkan_pada, k.nama AS kelompok FROM mustahiq m JOIN kelompok k ON k.id = m.kelompok_id
-     WHERE m.periode_id=${p.id} AND k.desa_id=${desa.id} ORDER BY k.urutan, m.id`) as { nama: string; kategori: number; bagian_maal_rp: string; kelompok: string; diserahkan: boolean; diserahkan_pada: string | null }[];
-  const dibagi = mustahiq.reduce((a, m) => a + Number(m.bagian_maal_rp), 0);
+  const mustahiq = (await sql`SELECT m.nama, m.kategori, m.bagian_fitrah_so, m.diserahkan, to_char(m.diserahkan_pada, 'YYYY-MM-DD') AS diserahkan_pada, k.nama AS kelompok FROM mustahiq m JOIN kelompok k ON k.id = m.kelompok_id
+     WHERE m.periode_id=${p.id} AND k.desa_id=${desa.id} ORDER BY k.urutan, m.id`) as { nama: string; kategori: number; bagian_fitrah_so: string; kelompok: string; diserahkan: boolean; diserahkan_pada: string | null }[];
   const belum = D.kel.filter((x) => x.lk.status !== "diterima");
   const semuaMaal = [
     ...D.kel.flatMap((x) => x.maal.baris.map((r) => ({ ...r, kel: x.k.nama }))),
@@ -154,11 +151,11 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="kartu space-y-2">
-        <h2 className="font-semibold text-tosca-800">Pembagian ke mustahiq</h2>
-        <Peringatan jenis={dibagi === D.maal.mustahiq ? "hijau" : "kuning"}>Hak mustahiq maal 45%: <b>{rupiah(D.maal.mustahiq)}</b>. Sudah dibagikan ke {mustahiq.length} mustahiq: <b>{rupiah(dibagi)}</b>. Sisa: <b>{rupiah(D.maal.mustahiq - dibagi)}</b>.</Peringatan>
+        <h2 className="font-semibold text-tosca-800">Pembagian fitrah ke mustahiq</h2>
+        <p className="text-sm text-slate-600">Bagian mustahiq zakat maal 45% ({rupiah(D.maal.mustahiq)}) ikut disetor ke daerah dan didistribusikan langsung oleh daerah.</p>
         <div className="overflow-x-auto"><table className="tabel">
-          <thead><tr><th>Nama</th><th>Kelompok</th><th className="num">Kategori</th><th className="num">Jumlah</th><th>Diserahkan</th></tr></thead>
-          <tbody>{mustahiq.map((m, i) => <tr key={i}><td>{m.nama}</td><td>{m.kelompok}</td><td className="num">{m.kategori}</td><td className="num">{rupiah(Number(m.bagian_maal_rp))}</td>
+          <thead><tr><th>Nama</th><th>Kelompok</th><th className="num">Tanggungan</th><th className="num">Fitrah (So&apos;)</th><th>Diserahkan</th></tr></thead>
+          <tbody>{mustahiq.map((m, i) => <tr key={i}><td>{m.nama}</td><td>{m.kelompok}</td><td className="num">{m.kategori}</td><td className="num">{angka(Number(m.bagian_fitrah_so))}</td>
             <td>{m.diserahkan ? <span className="lencana bg-hijau-800 text-emas-300">✓ {m.diserahkan_pada ? new Date(m.diserahkan_pada + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : ""}</span> : <span className="lencana bg-slate-100 text-slate-500">Belum</span>}</td></tr>)}</tbody>
         </table></div>
       </section>
