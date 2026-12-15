@@ -153,3 +153,14 @@ export async function daftarAmil(tingkat: "daerah" | "desa" | "kelompok", id?: n
       : await sql`SELECT nama FROM amil WHERE aktif AND tingkat='kelompok' AND kelompok_id=${id ?? 0} ORDER BY id`;
   return r.map((x) => String(x.nama));
 }
+
+/** Dapukan (Pengaturan → Amil) dari amil dengan nama itu, kalau ada. */
+export async function dapukanAmil(tingkat: "daerah" | "desa" | "kelompok", id: number | null, nama: string | null | undefined): Promise<string | null> {
+  if (!nama) return null;
+  const r = tingkat === "daerah"
+    ? await sql`SELECT keterangan FROM amil WHERE tingkat='daerah' AND lower(nama)=lower(${nama}) ORDER BY aktif DESC, id LIMIT 1`
+    : tingkat === "desa"
+      ? await sql`SELECT keterangan FROM amil WHERE tingkat='desa' AND desa_id=${id ?? 0} AND lower(nama)=lower(${nama}) ORDER BY aktif DESC, id LIMIT 1`
+      : await sql`SELECT keterangan FROM amil WHERE tingkat='kelompok' AND kelompok_id=${id ?? 0} AND lower(nama)=lower(${nama}) ORDER BY aktif DESC, id LIMIT 1`;
+  return (r[0]?.keterangan as string | null) ?? null;
+}

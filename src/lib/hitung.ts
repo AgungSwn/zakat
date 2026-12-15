@@ -180,3 +180,7 @@ export function bagiAdil(total: number, bobot: number[], satuan: number): number
 /** Tanggal & jam WIB, mis. "15 Des 2026, 09.30". */
 export const waktu = (t: string | Date | null | undefined) =>
   t ? new Date(t).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+/** Jam WIB saja, mis. "20.00". */
+export const jam = (t: string | Date | null | undefined) =>
+  t ? new Date(t).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }) : "";

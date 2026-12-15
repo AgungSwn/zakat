@@ -1,7 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
-import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah, cekMustahiqFitrah, setoranDesa, daftarAmil } from "@/lib/data";
+import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah, cekMustahiqFitrah, setoranDesa, daftarAmil, dapukanAmil } from "@/lib/data";
+import { KotakPIC } from "@/components/KotakPIC";
 import { PilihAmil } from "@/components/PilihAmil";
 import { angka, rupiah, pctLabel, hurufJudul, titik, waktu, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Status, statusLk } from "@/components/ui";
@@ -85,7 +86,8 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
   const edit = bolehUbah(u, p, lk);
   const mus = await cekMustahiqFitrah(p, dipilih.id, F.konversi.mustahiq);
   const sudahSetor = !!(await setoranDesa(p, dipilih.desa_id));
-  const [amilKel, amilDesa] = await Promise.all([daftarAmil("kelompok", dipilih.id), daftarAmil("desa", dipilih.desa_id)]);
+  const [amilKel, amilDesa, dapPenyerah, dapPenerima] = await Promise.all([daftarAmil("kelompok", dipilih.id), daftarAmil("desa", dipilih.desa_id),
+    dapukanAmil("kelompok", dipilih.id, lk.nama_penyerah), dapukanAmil("desa", dipilih.desa_id, lk.nama_penerima)]);
   const setor = {
     sb: { so: F.konversi.sb, fitrah: F.rp.sb, maal: M.sum.sb },
     mustahiq: { so: null, fitrah: 0, maal: M.sum.mustahiq },
@@ -185,18 +187,8 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         {F.rpManual && <p className="text-xs text-amber-700">Sebagian nilai Rp fitrah diisi manual.</p>}
         {(lk.disetor_pada || lk.status === "diterima") && (
           <div className="grid sm:grid-cols-2 gap-3 print:hidden">
-            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Yang menyerahkan · Kelompok {dipilih.nama}</div>
-              <div className="mt-1 font-semibold text-hijau-900">{lk.nama_penyerah ?? "-"}</div>
-              {lk.disetor_pada && <div className="text-xs text-slate-600">Disetor {rupiah(totFitrah + totMaal)} · {waktu(lk.disetor_pada)}</div>}
-            </div>
-            <div className="rounded-xl border border-tosca-200 bg-tosca-50/60 p-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-tosca-800">Yang menerima · Desa</div>
-              {lk.status === "diterima" ? <>
-                <div className="mt-1 font-semibold text-hijau-900">{lk.nama_penerima ?? "-"}</div>
-                <div className="text-xs text-slate-600">Telah diterima · {waktu(lk.diterima_pada)}</div>
-              </> : <div className="mt-1 text-sm text-slate-500">Menunggu diterima desa</div>}
-            </div>
+            <KotakPIC jenis="serah" nama={lk.nama_penyerah} jabatan={`Amil Kel. ${dipilih.nama}`} dapukan={dapPenyerah} pada={lk.disetor_pada ?? lk.diterima_pada} />
+            <KotakPIC jenis="terima" nama={lk.nama_penerima} jabatan={`Amil Desa ${dipilih.nama_desa}`} dapukan={dapPenerima} pada={lk.status === "diterima" ? lk.diterima_pada : null} menunggu="Menunggu diterima desa" />
           </div>
         )}
         {!p.dikunci && lk.status === "disetujui" && (
