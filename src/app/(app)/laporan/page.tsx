@@ -165,8 +165,12 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         </table></div>
       </section>
 
-      <section className="kartu space-y-2">
-        <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke desa</h2>
+      <section className={`kartu space-y-2 border-l-4 ${lk.status === "diterima" ? "border-l-hijau-600" : lk.disetor_pada ? "border-l-amber-400" : "border-l-slate-300"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke desa</h2>
+          <span className={`lencana ${lk.status === "diterima" ? "bg-hijau-800 text-emas-300" : lk.disetor_pada ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+            {lk.status === "diterima" ? `✓ Telah diterima desa${lk.nama_penerima ? ` · ${lk.nama_penerima}` : ""}` : lk.disetor_pada ? "Disetor, menunggu desa" : "Belum disetor"}</span>
+        </div>
         <div className="overflow-x-auto"><table className="tabel">
           <thead><tr><th>Bagian</th><th className="num">Fitrah (So')</th><th className="num">Fitrah (Rp)</th><th className="num">Maal (Rp)</th><th className="num">Total</th></tr></thead>
           <tbody>
