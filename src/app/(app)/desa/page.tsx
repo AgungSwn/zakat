@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
-import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa, daftarAmil } from "@/lib/data";
+import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa, daftarAmil, dapukanAmil } from "@/lib/data";
+import { KotakPIC } from "@/components/KotakPIC";
 import { PilihAmil } from "@/components/PilihAmil";
 import { angka, rupiah, pctLabel, hurufJudul, LABEL_BAGIAN, BAGIAN, waktu } from "@/lib/hitung";
 import { Status, Stat, Peringatan, statusLk } from "@/components/ui";
@@ -57,13 +58,15 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
   const D = await ringkasanDesa(p, desa.id);
   const S = await hitungSetoran(desa.id);
   const setoran = await setoranDesa(p, desa.id);
-  const [amilDesa, amilDaerah] = await Promise.all([daftarAmil("desa", desa.id), daftarAmil("daerah")]);
+  const [amilDesa, amilDaerah, dapPenyerah, dapPenerima] = await Promise.all([daftarAmil("desa", desa.id), daftarAmil("daerah"),
+    dapukanAmil("desa", desa.id, setoran?.nama_penyerah), dapukanAmil("daerah", null, setoran?.nama_penerima)]);
   const mustahiq = (await sql`SELECT m.nama, m.kategori, m.bagian_fitrah_so, m.diserahkan, to_char(m.diserahkan_pada, 'YYYY-MM-DD') AS diserahkan_pada, k.nama AS kelompok FROM mustahiq m JOIN kelompok k ON k.id = m.kelompok_id
      WHERE m.periode_id=${p.id} AND k.desa_id=${desa.id} ORDER BY k.urutan, m.id`) as { nama: string; kategori: number; bagian_fitrah_so: string; kelompok: string; diserahkan: boolean; diserahkan_pada: string | null }[];
   const belum = D.kel.filter((x) => x.lk.status !== "diterima");
-  const semuaMaal = [
-    ...D.kel.flatMap((x) => x.maal.baris.map((r) => ({ ...r, kel: x.k.nama }))),
-    ...D.maalDesa.baris.map((r) => ({ ...r, kel: "Langsung desa" })),
+  // zakat maal diringkas per kelompok (seperti fitrah), plus maal yang langsung ke desa
+  const maalPerKel = [
+    ...D.kel.map((x) => ({ asal: x.k.nama, n: x.maal.baris.length, total: x.maal.total, sum: x.maal.sum })),
+    ...(D.maalDesa.total > 0 ? [{ asal: "Langsung ke desa", n: D.maalDesa.baris.length, total: D.maalDesa.total, sum: D.maalDesa.sum }] : []),
   ];
   const setorDaerah = { sb: D.fitrah.sbRp + D.maal.sb, mustahiq: D.maal.mustahiq, amil: D.fitrah.amilDaerahRp + D.maal.amilDaerah };
   const totalSetor = setorDaerah.sb + setorDaerah.mustahiq + setorDaerah.amil;
@@ -120,10 +123,10 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
       <section className="kartu space-y-2">
         <h2 className="font-semibold text-tosca-800">Zakat Maal, Tijaroh, Zuru' dan Ternak</h2>
         <div className="overflow-x-auto"><table className="tabel">
-          <thead><tr><th>Nama</th><th>Kelompok</th><th>Jenis</th><th className="num">Jumlah</th>{BAGIAN.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}</th>)}</tr></thead>
+          <thead><tr><th>Kelompok</th><th className="num">Muzaki</th><th className="num">Jumlah</th>{BAGIAN.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}</th>)}</tr></thead>
           <tbody>
-            {semuaMaal.map((r) => <tr key={r.id}><td>{r.nama_muzaki}</td><td>{r.kel}</td><td className="capitalize">{r.jenis}</td><td className="num">{rupiah(r.jumlah)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(r.bagian[b])}</td>)}</tr>)}
-            <tr className="font-semibold bg-tosca-50"><td colSpan={3}>Jumlah</td><td className="num">{rupiah(D.maal.total)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(D.maal[b])}</td>)}</tr>
+            {maalPerKel.map((r) => <tr key={r.asal}><td>{r.asal}</td><td className="num">{r.n || "-"}</td><td className="num">{rupiah(r.total)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(r.sum[b])}</td>)}</tr>)}
+            <tr className="font-semibold bg-tosca-50"><td>Jumlah</td><td className="num">{maalPerKel.reduce((a, r) => a + r.n, 0)}</td><td className="num">{rupiah(D.maal.total)}</td>{BAGIAN.map((b) => <td key={b} className="num">{rupiah(D.maal[b])}</td>)}</tr>
           </tbody>
         </table></div>
         <p className="text-xs text-slate-500">Maal langsung ke desa dibagi {pctLabel(Number(p.desa_pct_sb_daerah))} SB · {pctLabel(Number(p.desa_pct_mustahiq))} mustahiq · {pctLabel(Number(p.desa_pct_amil_desa))} amil desa · {pctLabel(Number(p.desa_pct_amil_daerah))} amil daerah.</p>
@@ -168,20 +171,10 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
         </div>
 
         {setoran && <div className="grid sm:grid-cols-2 gap-3">
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Yang menyerahkan · Desa {desa.nama}</div>
-            <div className="mt-1 font-semibold text-hijau-900">{setoran.nama_penyerah ?? "-"}</div>
-            <div className="text-xs text-slate-600">Disetor {rupiah(Number(setoran.jumlah))} · {waktu(setoran.disetor_pada)}</div>
-          </div>
-          <div className="rounded-xl border border-tosca-200 bg-tosca-50/60 p-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-tosca-800">Yang menerima · Daerah</div>
-            {setoran?.status === "diterima" ? <>
-              <div className="mt-1 font-semibold text-hijau-900">{setoran.nama_penerima ?? "-"}</div>
-              <div className="text-xs text-slate-600">Telah diterima · {waktu(setoran.diterima_pada)}</div>
-              {setoran.catatan && <div className="text-xs text-slate-500">Catatan: {setoran.catatan}</div>}
-            </> : <div className="mt-1 text-sm text-slate-500">Menunggu diterima daerah</div>}
-          </div>
+          <KotakPIC jenis="serah" nama={setoran.nama_penyerah} jabatan={`Amil Desa ${desa.nama}`} dapukan={dapPenyerah} pada={setoran.disetor_pada} />
+          <KotakPIC jenis="terima" nama={setoran.nama_penerima} jabatan="Amil Daerah" dapukan={dapPenerima} pada={setoran.status === "diterima" ? setoran.diterima_pada : null} menunggu="Menunggu diterima daerah" />
         </div>}
+        {setoran?.catatan && <p className="text-xs text-slate-500">Catatan daerah: {setoran.catatan}</p>}
         {setoran && Number(setoran.jumlah) !== S.jumlah && <Peringatan>Angka laporan sekarang {rupiah(S.jumlah)}, berbeda dengan yang disetor ({rupiah(Number(setoran.jumlah))}).</Peringatan>}
         {!setoran && <ul className="text-sm space-y-1 print:hidden">{S.syarat.map((x) => <li key={x.teks} className={x.ok ? "text-hijau-700" : "text-rose-700"}>{x.ok ? "✓" : "✗"} {x.teks}</li>)}</ul>}
 
