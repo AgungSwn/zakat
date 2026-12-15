@@ -85,16 +85,16 @@ async function simpanPengguna(f: FormData) {
   const id = f.get("id") ? Number(f.get("id")) : null;
   const peran = String(f.get("peran"));
   const kid0 = f.get("kelompok_id") ? Number(f.get("kelompok_id")) : null;
-  const kid = peran === "admin_desa" || peran === "admin_daerah" ? null : kid0;
+  const kid = peran === "admin_desa" || peran === "admin_daerah" || peran === "operator" ? null : kid0;
   const pw = String(f.get("password") ?? "");
-  if (!["admin_desa", "kelompok", "imam", ...(daerah ? ["admin_daerah"] : [])].includes(peran)) return;
+  if (!["admin_desa", "kelompok", "imam", ...(daerah ? ["admin_daerah", "operator"] : [])].includes(peran)) return;
   if (peran === "kelompok" && !kid) redirect("/pengaturan?tab=pengguna&e=kel");
   if (kid && !(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   // desa pengguna: dari kelompoknya, atau pilihan desa (admin daerah), atau desa admin sendiri
-  const did = peran === "admin_daerah" ? null
+  const did = peran === "admin_daerah" || peran === "operator" ? null
     : kid ? Number((await sql`SELECT desa_id FROM kelompok WHERE id=${kid}`)[0].desa_id)
     : daerah ? (f.get("desa_id") ? Number(f.get("desa_id")) : null) : u.desa_id;
-  if (peran !== "admin_daerah" && !did) redirect("/pengaturan?tab=pengguna&e=desa");
+  if (peran !== "admin_daerah" && peran !== "operator" && !did) redirect("/pengaturan?tab=pengguna&e=desa");
   if (id && !daerah) {
     const lama = (await sql`SELECT desa_id, peran FROM pengguna WHERE id=${id}`)[0];
     if (!lama || lama.desa_id !== u.desa_id || lama.peran === "admin_daerah") throw new Error("Tidak berhak");
@@ -161,7 +161,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
     ? <>{ds.filter((d) => ks.some((k) => k.desa_id === d.id)).map((d) => <optgroup key={d.id} label={`Desa ${d.nama}`}>{ks.filter((k) => k.desa_id === d.id).map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</optgroup>)}</>
     : <>{ks.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</>;
   const dOpt = <>{ds.map((d) => <option key={d.id} value={d.id}>{d.nama}</option>)}</>;
-  const pOpt = <><option value="kelompok">Kelompok</option><option value="imam">Imam</option><option value="admin_desa">Admin desa</option>{daerah && <option value="admin_daerah">Admin daerah</option>}</>;
+  const pOpt = <><option value="kelompok">Kelompok</option><option value="imam">Imam</option><option value="admin_desa">Admin desa</option>{daerah && <option value="admin_daerah">Admin daerah</option>}{daerah && <option value="operator">Operator (pantau akses)</option>}</>;
   return (
     <>
       <h1 className="judul">Pengaturan · Tahun {p.tahun}</h1>

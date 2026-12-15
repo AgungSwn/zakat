@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { sql } from "@/lib/db";
 import { buatSesi, penggunaSaatIni } from "@/lib/auth";
+import { catatAkses } from "@/lib/akses";
 
 async function masuk(form: FormData) {
   "use server";
@@ -9,14 +10,19 @@ async function masuk(form: FormData) {
   const password = String(form.get("password") ?? "");
   const rows = await sql`SELECT id, password_hash FROM pengguna WHERE username = ${username} AND aktif`;
   const u = rows[0];
-  if (!u || !(await bcrypt.compare(password, u.password_hash))) redirect("/login?e=1");
+  if (!u || !(await bcrypt.compare(password, u.password_hash))) {
+    await catatAkses("gagal_login", null, { username });
+    redirect("/login?e=1");
+  }
   await buatSesi(u.id);
+  await catatAkses("login", { id: u.id, username });
   redirect("/");
 }
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   if (await penggunaSaatIni()) redirect("/");
   const { e } = await searchParams;
+  if (!e) await catatAkses("buka_login", null, { jedaMenit: 30 });
   return (
     <main className="min-h-screen grid place-items-center p-4 latar-hijau relative overflow-hidden">
       <div className="absolute inset-0 pola-gelap" />

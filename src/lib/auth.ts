@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { sql } from "./db";
 
-export type Peran = "admin_daerah" | "admin_desa" | "kelompok" | "imam";
+export type Peran = "admin_daerah" | "admin_desa" | "kelompok" | "imam" | "operator";
 export type Pengguna = {
   id: number;
   username: string;
@@ -67,6 +67,8 @@ export async function penggunaSaatIni(): Promise<Pengguna | null> {
 export async function wajibLogin(...peran: Peran[]): Promise<Pengguna> {
   const u = await penggunaSaatIni();
   if (!u) redirect("/login");
+  // operator hanya boleh membuka halaman yang menyebut perannya (Pantau Akses)
+  if (u.peran === "operator" && !peran.includes("operator")) redirect("/pantau");
   if (peran.length && !peran.includes(u.peran)) redirect("/?e=akses");
   return u;
 }
