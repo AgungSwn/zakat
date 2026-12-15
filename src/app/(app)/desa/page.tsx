@@ -194,9 +194,9 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
 
         <div className="ttd cetak-saja pt-4">
           <div className="grid grid-cols-3 gap-4">
-            <Ttd label="Yang menyerahkan" nama={setoran?.nama_penyerah} />
-            <Ttd label="Yang menerima" nama={setoran?.nama_penerima} />
-            <Ttd label="Mengetahui" nama={desa.nama_ki_desa} />
+            <Ttd label="Yang menyerahkan" jabatan="Amil Desa" nama={setoran?.nama_penyerah} dapukan={dapPenyerah} pada={setoran?.disetor_pada} />
+            <Ttd label="Yang menerima" jabatan="Amil Daerah" nama={setoran?.nama_penerima} dapukan={dapPenerima} pada={setoran?.status === "diterima" ? setoran.diterima_pada : null} />
+            <Ttd label="Mengetahui" jabatan="KI Desa" nama={desa.nama_ki_desa} />
           </div>
         </div>
       </section>
