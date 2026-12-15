@@ -20,6 +20,7 @@ await jalankan("schema.sql");
 await jalankan("migrasi-2026-12-15.sql");
 await jalankan("migrasi-2026-12-16.sql");
 await jalankan("migrasi-2026-12-17.sql");
+await jalankan("migrasi-2026-12-18.sql");
 await jalankan("seed-data.sql");
 const hash = await bcrypt.hash(pw, 10);
 await sql`INSERT INTO pengguna (username, nama, password_hash, peran, desa_id) VALUES ('admin.daerah', 'Admin Daerah', ${hash}, 'admin_daerah', NULL)`;

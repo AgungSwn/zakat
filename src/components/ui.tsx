@@ -6,11 +6,15 @@ const WARNA: Record<string, string> = {
   draft: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
   diajukan: "bg-amber-100 text-amber-800 ring-1 ring-amber-200",
   disetujui: "bg-sky-100 text-sky-800 ring-1 ring-sky-200",
+  disetor: "bg-violet-100 text-violet-800 ring-1 ring-violet-200",
   diterima: "bg-hijau-800 text-emas-300 ring-1 ring-emas-400/50",
 };
 const TEKS: Record<string, string> = {
-  draft: "Draft", diajukan: "Menunggu imam", disetujui: "Disetujui imam", diterima: "Diterima desa",
+  draft: "Draft", diajukan: "Menunggu imam", disetujui: "Disetujui imam", disetor: "Disetor ke desa", diterima: "Diterima desa",
 };
+
+/** Status laporan kelompok untuk tampilan: "disetor" bila sudah disetujui dan kelompok sudah klik Setor ke desa. */
+export const statusLk = (lk: { status: string; disetor_pada?: unknown }) => (lk.status === "disetujui" && lk.disetor_pada ? "disetor" : lk.status);
 
 export function Status({ s }: { s: string }) {
   return <span className={`lencana ${WARNA[s] ?? ""}`}>{TEKS[s] ?? s}</span>;

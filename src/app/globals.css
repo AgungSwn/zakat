@@ -121,3 +121,25 @@ main > .kartu:nth-child(6n)   { background-image: linear-gradient(135deg, var(--
 .tab-bar { @apply flex flex-wrap gap-1 border-b-2 border-tosca-100; }
 .tab-bar a { @apply -mb-0.5 rounded-t-xl border-2 border-transparent px-4 py-2 text-sm font-medium text-slate-500 hover:text-tosca-700 hover:bg-tosca-50; }
 .tab-bar a.aktif { @apply border-tosca-100 border-b-white bg-white text-tosca-800; background-image: linear-gradient(to bottom, var(--color-emas-300) 0 3px, transparent 3px); }
+
+/* Cetak satu bagian saja (CetakBagian): sembunyikan yang lain */
+@media print {
+  html[data-cetak-bagian] aside, html[data-cetak-bagian] header, html[data-cetak-bagian] nav { display: none !important; }
+  html[data-cetak-bagian="cetak-setoran"] main > *:not(#cetak-setoran) { display: none !important; }
+  html[data-cetak-bagian] #cetak-setoran { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  html[data-cetak-mode="hp"] .tabel td, html[data-cetak-mode="hp"] .tabel th { padding: 2px 3px !important; }
+  .cetak-saja { display: block !important; }
+}
+.cetak-saja { display: none; }
+
+/* Baris rincian setoran desa ke daerah: 4 kolom; di HP (layar & cetak HP) cukup Bagian + Total */
+.baris-setor { display: grid; grid-template-columns: 1fr 4.5rem 6.5rem 6.5rem 7rem; gap: 0.5rem; }
+details > summary.baris-setor::-webkit-details-marker { display: none; }
+@media (max-width: 640px) { .baris-setor { grid-template-columns: 1fr 4rem 7rem; } .baris-setor > .kol-fm { display: none; } }
+@media print {
+  .baris-setor { grid-template-columns: 1fr 4.5rem 6.5rem 6.5rem 7rem !important; }
+  .baris-setor > .kol-fm { display: block !important; }
+  html[data-cetak-mode="hp"] .baris-setor { grid-template-columns: 1fr 3.5rem 6rem !important; }
+  html[data-cetak-mode="hp"] .baris-setor > .kol-fm { display: none !important; }
+  html[data-cetak-mode="hp"] #cetak-setoran .grid.sm\:grid-cols-2 { grid-template-columns: 1fr !important; }
+}

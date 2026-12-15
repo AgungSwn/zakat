@@ -3,9 +3,10 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
 import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa } from "@/lib/data";
-import { angka, rupiah, pctLabel, LABEL_BAGIAN, BAGIAN } from "@/lib/hitung";
-import { Status, Stat, Peringatan } from "@/components/ui";
+import { angka, rupiah, pctLabel, hurufJudul, LABEL_BAGIAN, BAGIAN, waktu } from "@/lib/hitung";
+import { Status, Stat, Peringatan, statusLk } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
+import { CetakBagian } from "@/components/CetakBagian";
 
 /** Hitung setoran desa ke daerah dan syaratnya. */
 async function hitungSetoran(desaId: number) {
@@ -29,20 +30,20 @@ async function aksiSetoran(f: FormData) {
   if (p.dikunci) throw new Error("Periode dikunci");
   const ada = await setoranDesa(p, desaId);
   const catatan = String(f.get("catatan") ?? "").trim() || null;
+  const nama = hurufJudul(String(f.get("nama") ?? "")) || null;
+  if ((aksi === "setor" || aksi === "terima") && !nama) throw new Error("Nama wajib diisi");
   if (aksi === "setor" && u.peran === "admin_desa" && !ada && siap)
-    await sql`INSERT INTO setoran_desa (periode_id, desa_id, jumlah, rincian, disetor_oleh) VALUES (${p.id}, ${desaId}, ${jumlah}, ${JSON.stringify(rincian)}, ${u.id})`;
+    await sql`INSERT INTO setoran_desa (periode_id, desa_id, jumlah, rincian, disetor_oleh, nama_penyerah) VALUES (${p.id}, ${desaId}, ${jumlah}, ${JSON.stringify(rincian)}, ${u.id}, ${nama})`;
   else if (aksi === "batal" && u.peran === "admin_desa" && ada?.status === "disetor")
     await sql`DELETE FROM setoran_desa WHERE id=${ada.id}`;
   else if (aksi === "terima" && u.peran === "admin_daerah" && ada?.status === "disetor")
-    await sql`UPDATE setoran_desa SET status='diterima', diterima_oleh=${u.id}, diterima_pada=now(), catatan=${catatan} WHERE id=${ada.id}`;
+    await sql`UPDATE setoran_desa SET status='diterima', diterima_oleh=${u.id}, diterima_pada=now(), catatan=${catatan}, nama_penerima=${nama} WHERE id=${ada.id}`;
   else if (aksi === "kembalikan" && u.peran === "admin_daerah" && ada)
     await sql`DELETE FROM setoran_desa WHERE id=${ada.id}`;
   else throw new Error("Aksi tidak diizinkan");
   await catatLog(u, `setoran_${aksi}`, { desaId, jumlah, catatan });
   revalidatePath("/", "layout");
 }
-
-const waktu = (t: string | null) => (t ? new Date(t).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
 export default async function LaporanDesa({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const u = await wajibLogin("admin_desa", "imam", "admin_daerah");
@@ -64,9 +65,25 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
   ];
   const setorDaerah = { sb: D.fitrah.sbRp + D.maal.sb, mustahiq: D.maal.mustahiq, amil: D.fitrah.amilDaerahRp + D.maal.amilDaerah };
   const totalSetor = setorDaerah.sb + setorDaerah.mustahiq + setorDaerah.amil;
+  // Rincian setoran per bagian, bisa dibuka per kelompok
+  const pctGabung = (a: unknown, b: unknown) => (Number(a) === Number(b) ? [pctLabel(Number(a))] : [pctLabel(Number(a)), `desa ${pctLabel(Number(b))}`]);
+  const langsung = D.maalDesa.total > 0;
+  const rincianSetor = [
+    { kunci: "sb", label: "SB Daerah", pct: pctGabung(p.pct_sb_daerah, p.desa_pct_sb_daerah), so: D.fitrah.sbSo as number | null, fitrah: D.fitrah.sbRp as number | null, maal: D.maal.sb,
+      rinci: [...D.kel.map((x) => ({ asal: x.k.nama, so: x.fitrah.konversi.sb as number | null, fitrah: x.fitrah.rp.sb as number | null, maal: x.maal.sum.sb })),
+        ...(langsung ? [{ asal: "Maal langsung desa", so: null, fitrah: null, maal: D.maalDesa.sum.sb }] : [])] },
+    { kunci: "mus", label: "Mustahiq Maal", pct: pctGabung(p.pct_mustahiq, p.desa_pct_mustahiq), so: null, fitrah: null, maal: D.maal.mustahiq,
+      rinci: [...D.kel.map((x) => ({ asal: x.k.nama, so: null, fitrah: null, maal: x.maal.sum.mustahiq })),
+        ...(langsung ? [{ asal: "Maal langsung desa", so: null, fitrah: null, maal: D.maalDesa.sum.mustahiq }] : [])] },
+    { kunci: "amil", label: "Amil Daerah", pct: pctGabung(p.pct_amil_daerah, p.desa_pct_amil_daerah), so: D.fitrah.amilDaerahSo as number | null, fitrah: D.fitrah.amilDaerahRp as number | null, maal: D.maal.amilDaerah,
+      rinci: [...D.kel.map((x) => ({ asal: x.k.nama, so: x.fitrah.konversi.amilDaerah as number | null, fitrah: x.fitrah.rp.amilDaerah as number | null, maal: x.maal.sum.amilDaerah })),
+        ...(langsung ? [{ asal: "Maal langsung desa", so: null, fitrah: null, maal: D.maalDesa.sum.amilDaerah }] : [])] },
+  ];
   return (
     <>
-      <div className="flex justify-between items-center"><h1 className="judul">Laporan Desa {desa.nama} {p.tahun}</h1><Cetak /></div>
+      <div className="flex justify-between items-center gap-2"><div><h1 className="judul">Laporan Desa {desa.nama} {p.tahun}</h1>
+        <div className="mt-1"><span className={`lencana ${setoran?.status === "diterima" ? "bg-hijau-800 text-emas-300" : setoran ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+          {setoran?.status === "diterima" ? "✓ Setoran telah diterima daerah" : setoran ? "Disetor, menunggu daerah" : "Belum setor ke daerah"}</span></div></div><Cetak /></div>
       {semuaDesa.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1 print:hidden">
           {semuaDesa.map((d) => <a key={d.id} href={`/desa?d=${d.id}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${d.id === desa.id ? "bg-hijau-700 text-white border-hijau-700" : "bg-white border-tosca-200 text-tosca-800"}`}>{d.nama}</a>)}
@@ -87,7 +104,7 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
           <thead><tr><th>Kelompok</th><th>Status</th><th className="num">Jumlah</th><th className="num">JM</th><th className="num">SP</th><th className="num">SB Daerah</th><th className="num">Rp</th><th className="num">Mustahiq</th><th className="num">Amil Kel</th><th className="num">Amil Desa</th><th className="num">Rp</th><th className="num">Amil Daerah</th><th className="num">Rp</th></tr></thead>
           <tbody>
             {D.kel.map(({ k, lk, fitrah: F }) => (
-              <tr key={k.id}><td>{k.nama}</td><td><Status s={lk.status} /></td><td className="num">{angka(F.total)}</td><td className="num">{F.jamaah}</td><td className="num">{F.simpatisan}</td>
+              <tr key={k.id}><td>{k.nama}</td><td><Status s={statusLk(lk)} /></td><td className="num">{angka(F.total)}</td><td className="num">{F.jamaah}</td><td className="num">{F.simpatisan}</td>
                 <td className="num">{F.konversi.sb}</td><td className="num">{rupiah(F.rp.sb)}</td><td className="num">{F.konversi.mustahiq}</td><td className="num">{F.konversi.amilKel}</td>
                 <td className="num">{F.konversi.amilDesa}</td><td className="num">{rupiah(F.rp.amilDesa)}</td><td className="num">{F.konversi.amilDaerah}</td><td className="num">{rupiah(F.rp.amilDaerah)}</td></tr>
             ))}
@@ -110,44 +127,82 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
         <p className="text-xs text-slate-500">Maal langsung ke desa dibagi {pctLabel(Number(p.desa_pct_sb_daerah))} SB · {pctLabel(Number(p.desa_pct_mustahiq))} mustahiq · {pctLabel(Number(p.desa_pct_amil_desa))} amil desa · {pctLabel(Number(p.desa_pct_amil_daerah))} amil daerah.</p>
       </section>
 
-      <section className="kartu space-y-2">
-        <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke daerah</h2>
-        <table className="tabel">
-          <thead><tr><th>Bagian</th><th className="num">Fitrah</th><th className="num">Maal</th><th className="num">Total</th></tr></thead>
-          <tbody>
-            <tr><td>SB Daerah ({D.fitrah.sbSo} So')</td><td className="num">{rupiah(D.fitrah.sbRp)}</td><td className="num">{rupiah(D.maal.sb)}</td><td className="num">{rupiah(setorDaerah.sb)}</td></tr>
-            <tr><td>Mustahiq Maal 45%</td><td className="num">-</td><td className="num">{rupiah(D.maal.mustahiq)}</td><td className="num">{rupiah(setorDaerah.mustahiq)}</td></tr>
-            <tr><td>Amil Daerah ({D.fitrah.amilDaerahSo} So')</td><td className="num">{rupiah(D.fitrah.amilDaerahRp)}</td><td className="num">{rupiah(D.maal.amilDaerah)}</td><td className="num">{rupiah(setorDaerah.amil)}</td></tr>
-            <tr className="font-semibold bg-tosca-50"><td>Total</td><td className="num">{rupiah(D.fitrah.sbRp + D.fitrah.amilDaerahRp)}</td><td className="num">{rupiah(D.maal.sb + D.maal.mustahiq + D.maal.amilDaerah)}</td><td className="num">{rupiah(totalSetor)}</td></tr>
-          </tbody>
-        </table>
-        <div className="hidden print:grid grid-cols-2 text-center text-sm pt-10"><div>KI Desa<br /><br /><br />( {desa.nama_ki_desa ?? "………………"} )</div><div>Amil Daerah<br /><br /><br />( ……………… )</div></div>
-      </section>
-
-      <section className={`kartu space-y-3 print:hidden border-l-4 ${setoran?.status === "diterima" ? "border-l-hijau-600" : setoran ? "border-l-amber-400" : "border-l-slate-300"}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-tosca-800">Status setoran ke daerah</h2>
-          <span className={`lencana ${setoran?.status === "diterima" ? "bg-hijau-800 text-emas-300" : setoran ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
-            {setoran?.status === "diterima" ? "Diterima daerah" : setoran ? "Disetor, menunggu daerah" : "Belum disetor"}</span>
+      <section id="cetak-setoran" className={`kartu space-y-3 border-l-4 ${setoran?.status === "diterima" ? "border-l-hijau-600" : setoran ? "border-l-amber-400" : "border-l-slate-300"}`}>
+        <div className="cetak-saja text-center mb-2">
+          <div className="font-bold text-base">SETORAN ZAKAT DESA {desa.nama.toUpperCase()} KE DAERAH MALANG KOTA</div>
+          <div className="text-sm">Tahun {p.tahun}</div>
         </div>
-        {setoran ? (
-          <div className="text-sm text-slate-700 space-y-1">
-            <div>Disetor <b>{rupiah(Number(setoran.jumlah))}</b> pada {waktu(setoran.disetor_pada)}.{setoran.diterima_pada && <> Diterima daerah {waktu(setoran.diterima_pada)}.</>}</div>
-            {setoran.catatan && <div className="text-slate-500">Catatan daerah: {setoran.catatan}</div>}
-            {Number(setoran.jumlah) !== S.jumlah && <Peringatan>Angka laporan sekarang {rupiah(S.jumlah)}, berbeda dengan yang disetor.</Peringatan>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-tosca-800">Jumlah yang disetorkan ke daerah</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`lencana ${setoran?.status === "diterima" ? "bg-hijau-800 text-emas-300" : setoran ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+              {setoran?.status === "diterima" ? "✓ Telah diterima daerah" : setoran ? "Disetor, menunggu daerah" : "Belum disetor"}</span>
+            <CetakBagian target="cetak-setoran" />
           </div>
-        ) : (
-          <ul className="text-sm space-y-1">{S.syarat.map((x) => <li key={x.teks} className={x.ok ? "text-hijau-700" : "text-rose-700"}>{x.ok ? "✓" : "✗"} {x.teks}</li>)}</ul>
-        )}
-        <form action={aksiSetoran} className="flex flex-wrap gap-2 items-end">
+        </div>
+        <p className="text-xs text-slate-500 print:hidden">Klik nama bagian untuk melihat rincian per kelompok.</p>
+        <div className="rounded-xl border border-tosca-100 overflow-hidden text-sm">
+          <div className="baris-setor px-3 py-2 bg-gradient-to-b from-tosca-50 to-tosca-100 text-xs font-semibold uppercase tracking-wide text-hijau-800">
+            <div>Bagian</div><div className="text-right">%</div><div className="text-right kol-fm">Fitrah</div><div className="text-right kol-fm">Maal</div><div className="text-right">Total</div></div>
+          {rincianSetor.map((r) => (
+            <details key={r.kunci} className="group border-t border-tosca-100">
+              <summary className="baris-setor px-3 py-2 cursor-pointer list-none hover:bg-emas-300/10 tabular-nums">
+                <div className="font-medium text-hijau-900"><span className="inline-block w-4 text-tosca-500 transition group-open:rotate-90 print:hidden">›</span>{r.label}{r.so != null && <span className="text-xs text-slate-500"> · {angka(r.so)} So&apos;</span>}</div>
+                <div className="text-right text-tosca-700 font-medium">{r.pct.map((x, i) => <div key={x} className={i ? "text-[11px] text-slate-500 font-normal" : ""}>{x}</div>)}</div>
+                <div className="text-right kol-fm">{r.fitrah == null ? "-" : rupiah(r.fitrah)}</div><div className="text-right kol-fm">{rupiah(r.maal)}</div><div className="text-right font-semibold">{rupiah((r.fitrah ?? 0) + r.maal)}</div>
+              </summary>
+              <div className="px-3 pb-3 pl-7 bg-tosca-50/40">
+                <table className="tabel tabel-ringkas !text-xs">
+                  <thead><tr><th>Asal</th>{r.so != null && <th className="num">So&apos;</th>}<th className="num">Fitrah</th><th className="num">Maal</th><th className="num">Jumlah</th></tr></thead>
+                  <tbody>{r.rinci.map((x) => (
+                    <tr key={x.asal}><td>{x.asal}</td>{r.so != null && <td className="num">{x.so == null ? "-" : angka(x.so)}</td>}<td className="num">{x.fitrah == null ? "-" : rupiah(x.fitrah)}</td><td className="num">{rupiah(x.maal)}</td><td className="num font-medium">{rupiah((x.fitrah ?? 0) + x.maal)}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </details>
+          ))}
+          <div className="baris-setor px-3 py-2 border-t-2 border-emas-400/50 bg-tosca-50 font-semibold tabular-nums">
+            <div>Total disetor ke daerah</div><div /><div className="text-right kol-fm">{rupiah(D.fitrah.sbRp + D.fitrah.amilDaerahRp)}</div><div className="text-right kol-fm">{rupiah(D.maal.sb + D.maal.mustahiq + D.maal.amilDaerah)}</div><div className="text-right">{rupiah(totalSetor)}</div></div>
+        </div>
+
+        {setoran && <div className="grid sm:grid-cols-2 gap-3">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Yang menyerahkan · Desa {desa.nama}</div>
+            <div className="mt-1 font-semibold text-hijau-900">{setoran.nama_penyerah ?? "-"}</div>
+            <div className="text-xs text-slate-600">Disetor {rupiah(Number(setoran.jumlah))} · {waktu(setoran.disetor_pada)}</div>
+          </div>
+          <div className="rounded-xl border border-tosca-200 bg-tosca-50/60 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-tosca-800">Yang menerima · Daerah</div>
+            {setoran?.status === "diterima" ? <>
+              <div className="mt-1 font-semibold text-hijau-900">{setoran.nama_penerima ?? "-"}</div>
+              <div className="text-xs text-slate-600">Telah diterima · {waktu(setoran.diterima_pada)}</div>
+              {setoran.catatan && <div className="text-xs text-slate-500">Catatan: {setoran.catatan}</div>}
+            </> : <div className="mt-1 text-sm text-slate-500">Menunggu diterima daerah</div>}
+          </div>
+        </div>}
+        {setoran && Number(setoran.jumlah) !== S.jumlah && <Peringatan>Angka laporan sekarang {rupiah(S.jumlah)}, berbeda dengan yang disetor ({rupiah(Number(setoran.jumlah))}).</Peringatan>}
+        {!setoran && <ul className="text-sm space-y-1 print:hidden">{S.syarat.map((x) => <li key={x.teks} className={x.ok ? "text-hijau-700" : "text-rose-700"}>{x.ok ? "✓" : "✗"} {x.teks}</li>)}</ul>}
+
+        <form action={aksiSetoran} className="flex flex-wrap gap-2 items-end print:hidden">
           <input type="hidden" name="desa_id" value={desa.id} />
-          {u.peran === "admin_desa" && !setoran && !p.dikunci && <button name="aksi" value="setor" className="btn-utama" disabled={!S.siap}>Setor {rupiah(S.jumlah)} ke daerah</button>}
+          {u.peran === "admin_desa" && !setoran && !p.dikunci && <>
+            <div className="w-56"><label className="label">Nama yang menyerahkan</label><input name="nama" required placeholder="Nama petugas desa" className="input" /></div>
+            <button name="aksi" value="setor" className="btn-utama" disabled={!S.siap}>Setor {rupiah(S.jumlah)} ke daerah</button></>}
           {u.peran === "admin_desa" && setoran?.status === "disetor" && <button name="aksi" value="batal" className="btn-bahaya">Batalkan setoran</button>}
           {u.peran === "admin_daerah" && setoran?.status === "disetor" && <>
-            <input name="catatan" placeholder="Catatan (opsional)" className="input !w-56" />
-            <button name="aksi" value="terima" className="btn-utama">Terima setoran</button></>}
+            <div className="w-56"><label className="label">Nama yang menerima</label><input name="nama" required placeholder="Nama petugas daerah" className="input" /></div>
+            <div className="w-56"><label className="label">Catatan (opsional)</label><input name="catatan" className="input" /></div>
+            <button name="aksi" value="terima" className="btn-utama">Telah diterima</button></>}
           {u.peran === "admin_daerah" && setoran && <button name="aksi" value="kembalikan" className="btn-bahaya">Kembalikan ke desa</button>}
         </form>
+
+        <div className="cetak-saja pt-8">
+          <div className="grid grid-cols-2 text-center text-sm gap-4">
+            <div>Yang menyerahkan,<br />Desa {desa.nama}<br /><br /><br />( {setoran?.nama_penyerah ?? "………………"} )</div>
+            <div>Yang menerima,<br />Daerah Malang Kota<br /><br /><br />( {setoran?.nama_penerima ?? "………………"} )</div>
+          </div>
+          <div className="text-center text-sm mt-6">Mengetahui, KI Desa<br /><br /><br />( {desa.nama_ki_desa ?? "………………"} )</div>
+        </div>
       </section>
 
       <section className="kartu space-y-2">

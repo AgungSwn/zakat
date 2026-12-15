@@ -134,7 +134,7 @@ export async function cekMustahiqFitrah(p: Periode, kelompokId: number, hakSo: n
   return { so, hak: hakSo, n: Number(r.n), pas: Math.abs(so - hakSo) < 0.001 };
 }
 
-export type Setoran = { id: number; desa_id: number; status: "disetor" | "diterima"; jumlah: number; rincian: Record<string, number> | null; disetor_pada: string; diterima_pada: string | null; catatan: string | null };
+export type Setoran = { id: number; desa_id: number; status: "disetor" | "diterima"; jumlah: number; rincian: Record<string, number> | null; disetor_pada: string; diterima_pada: string | null; catatan: string | null; nama_penyerah: string | null; nama_penerima: string | null };
 
 /** Setoran desa ke daerah tahun ini (undefined = belum disetor). */
 export async function setoranDesa(p: Periode, desaId: number): Promise<Setoran | undefined> {
