@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Cetak satu bagian halaman (elemen dengan id `target`) sebagai PDF lewat dialog cetak browser.
+ * Cetak satu bagian halaman (elemen dengan id `target`), atau seluruh halaman bila `target` kosong, sebagai PDF lewat dialog cetak browser.
  * "Kertas" = A4 tegak; "HP" = halaman sempit 80 mm agar enak dibaca di layar ponsel.
  * Semua <details> di bagian itu dibuka dulu supaya rinciannya ikut tercetak.
  */
-export function CetakBagian({ target }: { target: string }) {
+export function CetakBagian({ target }: { target?: string }) {
   const cetak = (mode: "a4" | "hp") => {
-    const el = document.getElementById(target);
+    const el = target ? document.getElementById(target) : document.querySelector("main");
     if (!el) return;
     const tertutup = Array.from(el.querySelectorAll("details")).filter((d) => !d.open);
     tertutup.forEach((d) => (d.open = true));
@@ -16,7 +16,7 @@ export function CetakBagian({ target }: { target: string }) {
       ? "@page { size: 80mm 297mm; margin: 4mm; } html { font-size: 10px; }"
       : "@page { size: A4 portrait; margin: 14mm; }";
     document.head.appendChild(gaya);
-    document.documentElement.dataset.cetakBagian = target;
+    document.documentElement.dataset.cetakBagian = target ?? "halaman";
     document.documentElement.dataset.cetakMode = mode;
     const selesai = () => {
       tertutup.forEach((d) => (d.open = false));

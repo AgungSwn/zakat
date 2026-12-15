@@ -1,3 +1,4 @@
+import { Cetak } from "@/components/Cetak";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
@@ -78,7 +79,7 @@ export default async function DistribusiMaal({ searchParams }: { searchParams: P
   const diterima = R.baris.filter((b) => setoran.some((x) => x.desa_id === b.desa.id && x.status === "diterima")).reduce((a, b) => a + b.mustahiq, 0);
   return (
     <>
-      <h1 className="judul">Distribusi Zakat Maal ke Mustahiq · {p.tahun}</h1>
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Distribusi Zakat Maal ke Mustahiq · {p.tahun}</h1><Cetak /></div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat ikon="koin" aksen="emas" label="Hak mustahiq maal 45% se-daerah" nilai={rupiah(hak)} sub={`setoran diterima ${rupiah(diterima)}`} />
         <Stat ikon="tangan" aksen={pas ? "hijau" : "ungu"} label="Sudah dibagi" nilai={rupiah(dibagi)} sub={pas ? "pas dengan hak" : `sisa ${rupiah(hak - dibagi)}`} />

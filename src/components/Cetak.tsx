@@ -1,4 +1,7 @@
 "use client";
+import { CetakBagian } from "./CetakBagian";
+
+/** Tombol cetak seluruh halaman: PDF kertas (A4) dan PDF HP (80 mm). */
 export function Cetak() {
-  return <button type="button" onClick={() => window.print()} className="btn-garis print:hidden">Cetak</button>;
+  return <CetakBagian />;
 }

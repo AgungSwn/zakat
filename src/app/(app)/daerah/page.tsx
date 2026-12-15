@@ -8,7 +8,7 @@ export default async function HalamanDaerah() {
   const p = await periodeAktif();
   return (
     <>
-      <div className="flex justify-between items-center"><h1 className="judul">Rekap Daerah Malang Kota {p.tahun}</h1><Cetak /></div>
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Rekap Daerah Malang Kota {p.tahun}</h1><Cetak /></div>
       <RekapDaerah p={p} />
     </>
   );

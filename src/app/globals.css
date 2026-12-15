@@ -128,6 +128,9 @@ main > .kartu:nth-child(6n)   { background-image: linear-gradient(135deg, var(--
   html[data-cetak-bagian="cetak-setoran"] main > *:not(#cetak-setoran) { display: none !important; }
   html[data-cetak-bagian] #cetak-setoran { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
   html[data-cetak-mode="hp"] .tabel td, html[data-cetak-mode="hp"] .tabel th { padding: 2px 3px !important; }
+  html[data-cetak-bagian] .overflow-x-auto { overflow: visible !important; }
+  html[data-cetak-mode="hp"] .tabel { font-size: 8px !important; width: 100% !important; }
+  html[data-cetak-mode="hp"] .judul { font-size: 14px !important; }
   .cetak-saja { display: block !important; }
 }
 .cetak-saja { display: none; }
