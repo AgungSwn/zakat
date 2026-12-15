@@ -146,3 +146,23 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-mode="hp"] .baris-setor > .kol-fm { display: none !important; }
   html[data-cetak-mode="hp"] #cetak-setoran .grid.sm\:grid-cols-2 { grid-template-columns: 1fr !important; }
 }
+
+/* Cetak PDF dirapatkan: jarak baris, padding kartu dan tabel kecil; tanda tangan tidak terpisah dari tabel */
+@media print {
+  html[data-cetak-bagian] main { padding: 0 !important; max-width: none !important; }
+  html[data-cetak-bagian] main > * + * { margin-top: 6px !important; }
+  html[data-cetak-bagian] .kartu { padding: 6px 8px !important; box-shadow: none !important; border-radius: 6px !important; }
+  html[data-cetak-bagian] .kartu > * + * { margin-top: 4px !important; }
+  html[data-cetak-bagian] body { line-height: 1.25 !important; }
+  html[data-cetak-bagian] .tabel th { padding: 3px 6px !important; }
+  html[data-cetak-bagian] .tabel td { padding: 2px 6px !important; }
+  html[data-cetak-mode="a4"] { font-size: 13px; }
+  html[data-cetak-bagian] .ttd { break-inside: avoid; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
+  html[data-cetak-bagian] .ttd br + br + br { display: none; }
+  html[data-cetak-bagian] section, html[data-cetak-bagian] table { break-inside: auto; }
+  html[data-cetak-bagian] tr { break-inside: avoid; }
+}
+/* Tabel terakhir + tanda tangan pindah halaman bersama, jadi tanda tangan tidak pernah sendirian di halaman baru */
+@media print {
+  html[data-cetak-bagian] section.jaga-ttd { break-inside: avoid; page-break-inside: avoid; }
+}
