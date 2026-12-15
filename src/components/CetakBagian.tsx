@@ -1,11 +1,28 @@
 "use client";
 
+import { useState } from "react";
+
 /**
  * Cetak satu bagian halaman (elemen dengan id `target`), atau seluruh halaman bila `target` kosong, sebagai PDF lewat dialog cetak browser.
- * "Kertas" = A4 tegak; "HP" = halaman sempit 80 mm agar enak dibaca di layar ponsel.
+ * "Kertas" = A4 tegak lewat dialog cetak. "HP" = berkas PDF selebar 80 mm yang langsung diunduh
+ * (dibuat di browser, jadi tidak tergantung printer yang dipilih), enak dibaca di layar ponsel tanpa zoom.
  * Semua <details> di bagian itu dibuka dulu supaya rinciannya ikut tercetak.
  */
 export function CetakBagian({ target }: { target?: string }) {
+  const [proses, setProses] = useState(false);
+  const unduhHp = async () => {
+    setProses(true);
+    try {
+      const [{ default: html2canvas }, { jsPDF }, { buatPdfHp }] = await Promise.all([import("html2canvas-pro"), import("jspdf"), import("@/lib/pdfHp")]);
+      const nama = (document.title || "laporan").replace(/[\\/:*?"<>|·]+/g, "-").replace(/\s+/g, " ").trim() + " (HP)";
+      await buatPdfHp(html2canvas as never, jsPDF as never, target, nama);
+    } catch (e) {
+      console.error(e);
+      window.alert("PDF versi HP gagal dibuat. Coba lagi.");
+    } finally {
+      setProses(false);
+    }
+  };
   const cetak = (mode: "a4" | "hp") => {
     const el = target ? document.getElementById(target) : document.querySelector("main");
     if (!el) return;
@@ -31,7 +48,7 @@ export function CetakBagian({ target }: { target?: string }) {
   return (
     <div className="flex gap-2 print:hidden">
       <button type="button" onClick={() => cetak("a4")} className="btn-garis !py-1.5">Cetak PDF (kertas)</button>
-      <button type="button" onClick={() => cetak("hp")} className="btn-garis !py-1.5">Cetak PDF (HP)</button>
+      <button type="button" onClick={unduhHp} disabled={proses} className="btn-garis !py-1.5">{proses ? "Menyiapkan PDF…" : "Unduh PDF (HP)"}</button>
     </div>
   );
 }
