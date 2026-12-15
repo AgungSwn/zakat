@@ -48,7 +48,7 @@ body {
 .tabel tbody tr:hover td { @apply bg-emas-300/15; }
 .tabel td { @apply px-3 py-2 border-t border-tosca-100 align-top; }
 .tabel .num { @apply text-right tabular-nums whitespace-nowrap; }
-.lencana { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
+.lencana { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap leading-5 align-middle; }
 
 .isian-manual { background-color: var(--color-amber-50) !important; }
 
