@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { wajibLogin, catatLog } from "@/lib/auth";
 import { periodeAktif, ringkasanDesa, daftarDesa, setoranDesa, daftarAmil, dapukanAmil } from "@/lib/data";
 import { KotakPIC } from "@/components/KotakPIC";
+import { Ttd } from "@/components/Ttd";
 import { PilihAmil } from "@/components/PilihAmil";
 import { angka, rupiah, pctLabel, hurufJudul, LABEL_BAGIAN, BAGIAN, waktu } from "@/lib/hitung";
 import { Status, Stat, Peringatan, statusLk } from "@/components/ui";
@@ -192,11 +193,11 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
         </form>
 
         <div className="ttd cetak-saja pt-4">
-          <div className="grid grid-cols-2 text-center text-sm gap-4">
-            <div>Yang menyerahkan,<br />Desa {desa.nama}<br /><br /><br />( {setoran?.nama_penyerah ?? "………………"} )<br /><span className="text-xs">{waktu(setoran?.disetor_pada)}</span></div>
-            <div>Yang menerima,<br />Daerah Malang Kota<br /><br /><br />( {setoran?.nama_penerima ?? "………………"} )<br /><span className="text-xs">{setoran?.status === "diterima" ? waktu(setoran.diterima_pada) : ""}</span></div>
+          <div className="grid grid-cols-3 gap-4">
+            <Ttd label="Yang menyerahkan" jabatan="Amil Desa" nama={setoran?.nama_penyerah} dapukan={dapPenyerah} pada={setoran?.disetor_pada} />
+            <Ttd label="Yang menerima" jabatan="Amil Daerah" nama={setoran?.nama_penerima} dapukan={dapPenerima} pada={setoran?.status === "diterima" ? setoran.diterima_pada : null} />
+            <Ttd label="Mengetahui" jabatan="KI Desa" nama={desa.nama_ki_desa} />
           </div>
-          <div className="text-center text-sm mt-6">Mengetahui, KI Desa<br /><br /><br />( {desa.nama_ki_desa ?? "………………"} )</div>
         </div>
       </section>
 
