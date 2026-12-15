@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { wajibLogin, lingkupKelompok } from "@/lib/auth";
-import { periodeAktif, daftarKelompok, ringkasanKelompok } from "@/lib/data";
+import { periodeAktif, daftarKelompok, ringkasanKelompok, setoranDesa } from "@/lib/data";
 import { rupiah, angka } from "@/lib/hitung";
-import { Status, Stat, Peringatan } from "@/components/ui";
+import { Status, Stat, Peringatan, statusLk } from "@/components/ui";
 import { RekapDaerah } from "@/components/RekapDaerah";
 
 const WARNA_BERAS = "#0f8a63";
@@ -37,6 +37,9 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
     uang: a.uang + d.fitrah.uangRp, maal: a.maal + d.maal.total, jm: a.jm + d.fitrah.jamaah, sp: a.sp + d.fitrah.simpatisan,
   }), { muzaki: 0, so: 0, beras: 0, uangSo: 0, uang: 0, maal: 0, jm: 0, sp: 0 });
   const diterima = data.filter((d) => d.lk.status === "diterima").length;
+  // status setoran desa ke daerah, untuk akun tingkat desa (admin desa / KI desa)
+  const tingkatDesa = u.desa_id != null && u.kelompok_id == null;
+  const setoran = tingkatDesa ? await setoranDesa(p, u.desa_id!) : undefined;
   const maks = Math.max(1, ...data.map((d) => d.fitrah.total));
   return (
     <>
@@ -51,6 +54,8 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
             <div className="text-emas-300 text-xs md:text-sm tracking-wide">Assalamu&apos;alaikum, {u.nama}</div>
             <h1 className="text-xl md:text-3xl font-semibold leading-tight">Zakat Fitrah &amp; Maal {p.tahun}</h1>
             <div className="text-white/75 text-sm">{u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah"} · {p.dikunci ? "periode dikunci" : "periode berjalan"}</div>
+            {tingkatDesa && <Link href="/desa#cetak-setoran" className={`lencana mt-2 inline-block ${setoran?.status === "diterima" ? "bg-emas-300 text-hijau-900" : setoran ? "bg-amber-100 text-amber-800" : "bg-white/15 text-white"}`}>
+              {setoran?.status === "diterima" ? "✓ Setoran ke daerah telah diterima" : setoran ? "Setoran ke daerah: menunggu daerah" : "Belum setor ke daerah"}</Link>}
           </div>
         </div>
         {ks.length > 1 && (
@@ -98,7 +103,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
             <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-emas-400 to-hijau-700" />
             <div className="flex items-center justify-between">
               <div className="font-semibold text-hijau-900 text-base">{k.nama}</div>
-              <Status s={lk.status} />
+              <Status s={statusLk(lk)} />
             </div>
             <div className="grid grid-cols-3 gap-2 text-sm">
               <div className="rounded-xl bg-tosca-50 p-2"><div className="text-[11px] text-slate-500">Muzaki</div><div className="font-semibold">{fitrah.jumlahMuzaki}</div><div className="text-[11px] text-slate-400">{fitrah.jamaah} JM · {fitrah.simpatisan} SP</div></div>

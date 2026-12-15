@@ -2,8 +2,8 @@ import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, ringkasanKelompok, bolehUbah, cekMustahiqFitrah, setoranDesa } from "@/lib/data";
-import { angka, rupiah, pctLabel, hurufJudul, titik, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
-import { PilihKelompok, Peringatan, Status } from "@/components/ui";
+import { angka, rupiah, pctLabel, hurufJudul, titik, waktu, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
+import { PilihKelompok, Peringatan, Status, statusLk } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
 
 const KOLOM_KV = { sb: "kv_sb_daerah", mustahiq: "kv_mustahiq", amilKel: "kv_amil_kelompok", amilDesa: "kv_amil_desa", amilDaerah: "kv_amil_daerah" } as const;
@@ -58,14 +58,20 @@ async function ubahStatus(f: FormData) {
     (aksi === "ajukan" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && fitrah.cocok && mus.pas) ||
     (aksi === "setujui" && u.peran === "imam" && lk.status === "diajukan" && mus.pas) ||
     (aksi === "kembalikan" && ((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor))) ||
-    (aksi === "terima" && u.peran === "admin_desa" && lk.status === "disetujui");
+    (aksi === "setor" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "disetujui" && !lk.disetor_pada) ||
+    (aksi === "batal_setor" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "disetujui" && !!lk.disetor_pada) ||
+    (aksi === "terima" && u.peran === "admin_desa" && lk.status === "disetujui" && !!lk.disetor_pada);
   if (!boleh) throw new Error("Aksi tidak diizinkan");
+  const nama = hurufJudul(String(f.get("nama") ?? "")) || null;
+  if ((aksi === "setor" || aksi === "terima") && !nama) throw new Error("Nama wajib diisi");
+  if (aksi === "setor") await sql`UPDATE laporan_kelompok SET disetor_pada=now(), nama_penyerah=${nama} WHERE id=${lk.id}`;
+  if (aksi === "batal_setor") await sql`UPDATE laporan_kelompok SET disetor_pada=NULL, nama_penyerah=NULL WHERE id=${lk.id}`;
   if (aksi === "ajukan") await sql`UPDATE laporan_kelompok SET status='diajukan', diajukan_pada=now(), catatan=NULL WHERE id=${lk.id}`;
   if (aksi === "setujui") await sql`UPDATE laporan_kelompok SET status='disetujui', disetujui_oleh=${u.id}, disetujui_pada=now() WHERE id=${lk.id}`;
-  if (aksi === "terima") await sql`UPDATE laporan_kelompok SET status='diterima', diterima_oleh=${u.id}, diterima_pada=now() WHERE id=${lk.id}`;
-  if (aksi === "kembalikan") await sql`UPDATE laporan_kelompok SET status='draft', catatan=${catatan} WHERE id=${lk.id}`;
-  await catatLog(u, `laporan_${aksi}`, { kid, catatan });
-  revalidatePath("/laporan");
+  if (aksi === "terima") await sql`UPDATE laporan_kelompok SET status='diterima', diterima_oleh=${u.id}, diterima_pada=now(), nama_penerima=${nama} WHERE id=${lk.id}`;
+  if (aksi === "kembalikan") await sql`UPDATE laporan_kelompok SET status='draft', catatan=${catatan}, disetor_pada=NULL, nama_penyerah=NULL, nama_penerima=NULL WHERE id=${lk.id}`;
+  await catatLog(u, `laporan_${aksi}`, { kid, catatan, nama });
+  revalidatePath("/", "layout");
 }
 
 export default async function LaporanKelompok({ searchParams }: { searchParams: Promise<{ d?: string; k?: string }> }) {
@@ -89,7 +95,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="judul">Laporan Kelompok {dipilih.nama} {p.tahun}</h1><div className="mt-1"><Status s={lk.status} /></div></div>
+        <div><h1 className="judul">Laporan Kelompok {dipilih.nama} {p.tahun}</h1><div className="mt-1"><Status s={statusLk(lk)} /></div></div>
         <Cetak />
       </div>
       <div className="print:hidden"><PilihKelompok ks={ks} dipilih={dipilih} path="/laporan" desas={desas} desaDipilih={desaDipilih} /></div>
@@ -171,23 +177,52 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
           </tbody>
         </table></div>
         {F.rpManual && <p className="text-xs text-amber-700">Sebagian nilai Rp fitrah diisi manual.</p>}
-        <div className="hidden print:grid grid-cols-2 text-center text-sm pt-10">
+        {(lk.disetor_pada || lk.status === "diterima") && (
+          <div className="grid sm:grid-cols-2 gap-3 print:hidden">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Yang menyerahkan · Kelompok {dipilih.nama}</div>
+              <div className="mt-1 font-semibold text-hijau-900">{lk.nama_penyerah ?? "-"}</div>
+              {lk.disetor_pada && <div className="text-xs text-slate-600">Disetor {rupiah(totFitrah + totMaal)} · {waktu(lk.disetor_pada)}</div>}
+            </div>
+            <div className="rounded-xl border border-tosca-200 bg-tosca-50/60 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-tosca-800">Yang menerima · Desa</div>
+              {lk.status === "diterima" ? <>
+                <div className="mt-1 font-semibold text-hijau-900">{lk.nama_penerima ?? "-"}</div>
+                <div className="text-xs text-slate-600">Telah diterima · {waktu(lk.diterima_pada)}</div>
+              </> : <div className="mt-1 text-sm text-slate-500">Menunggu diterima desa</div>}
+            </div>
+          </div>
+        )}
+        {!p.dikunci && lk.status === "disetujui" && (
+          <form action={ubahStatus} className="flex flex-wrap gap-2 items-end print:hidden">
+            <input type="hidden" name="kelompok_id" value={dipilih.id} />
+            {["kelompok", "admin_desa"].includes(u.peran) && !lk.disetor_pada && <>
+              <div className="w-56"><label className="label">Nama yang menyerahkan</label><input name="nama" required placeholder="Nama amil kelompok" className="input" /></div>
+              <button name="aksi" value="setor" className="btn-utama">Setor {rupiah(totFitrah + totMaal)} ke desa</button></>}
+            {["kelompok", "admin_desa"].includes(u.peran) && lk.disetor_pada && <button name="aksi" value="batal_setor" className="btn-bahaya" formNoValidate>Batalkan setoran</button>}
+            {u.peran === "admin_desa" && lk.disetor_pada && <>
+              <div className="w-56"><label className="label">Nama yang menerima</label><input name="nama" required placeholder="Nama amil desa" className="input" /></div>
+              <button name="aksi" value="terima" className="btn-utama">Telah diterima</button></>}
+          </form>
+        )}
+        {lk.status !== "disetujui" && lk.status !== "diterima" && <p className="text-xs text-slate-500 print:hidden">Tombol setor ke desa muncul setelah laporan disetujui imam.</p>}
+        <div className="hidden print:grid grid-cols-3 text-center text-sm pt-10">
+          <div>Yang menyerahkan,<br />Kelompok {dipilih.nama}<br /><br /><br />( {lk.nama_penyerah ?? "………………"} )</div>
+          <div>Yang menerima,<br />Desa<br /><br /><br />( {lk.nama_penerima ?? "………………"} )</div>
           <div>Mengetahui,<br />KI Kelompok<br /><br /><br />( {lk.nama_ki_kelompok ?? "………………"} )</div>
-          <div><br />Amil Desa<br /><br /><br />( ……………… )</div>
         </div>
       </section>
 
       <section className="kartu space-y-3 print:hidden">
         <h2 className="font-semibold text-tosca-800">Alur persetujuan</h2>
         <ol className="text-sm text-slate-600 flex flex-wrap gap-2">
-          {["draft", "diajukan", "disetujui", "diterima"].map((s, i) => <li key={s} className="flex items-center gap-2">{i > 0 && "→"}<Status s={s} /></li>)}
+          {["draft", "diajukan", "disetujui", "disetor", "diterima"].map((s, i) => <li key={s} className="flex items-center gap-2">{i > 0 && "→"}<Status s={s} /></li>)}
         </ol>
         <form action={ubahStatus} className="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="kelompok_id" value={dipilih.id} />
           {["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && (
             <button name="aksi" value="ajukan" className="btn-utama" disabled={!F.cocok || !mus.pas}>Ajukan ke imam</button>)}
           {u.peran === "imam" && lk.status === "diajukan" && <button name="aksi" value="setujui" className="btn-utama" disabled={!mus.pas}>Setujui (Mengetahui KI)</button>}
-          {u.peran === "admin_desa" && lk.status === "disetujui" && <button name="aksi" value="terima" className="btn-utama">Terima di desa</button>}
           {((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor)) && (<>
             <input name="catatan" placeholder="Catatan pengembalian" className="input !w-64" />
             <button name="aksi" value="kembalikan" className="btn-bahaya">Kembalikan ke draft</button></>)}
