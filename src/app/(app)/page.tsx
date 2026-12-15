@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { wajibLogin, lingkupKelompok } from "@/lib/auth";
 import { periodeAktif, daftarKelompok, ringkasanKelompok, setoranDesa } from "@/lib/data";
-import { rupiah, angka } from "@/lib/hitung";
+import { rupiah, angka, waktu } from "@/lib/hitung";
 import { Status, Stat, Peringatan, statusLk } from "@/components/ui";
 import { RekapDaerah } from "@/components/RekapDaerah";
 
@@ -55,7 +55,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
             <h1 className="text-xl md:text-3xl font-semibold leading-tight">Zakat Fitrah &amp; Maal {p.tahun}</h1>
             <div className="text-white/75 text-sm">{u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah"} · {p.dikunci ? "periode dikunci" : "periode berjalan"}</div>
             {tingkatDesa && <Link href="/desa#cetak-setoran" className={`lencana mt-2 inline-block ${setoran?.status === "diterima" ? "bg-emas-300 text-hijau-900" : setoran ? "bg-amber-100 text-amber-800" : "bg-white/15 text-white"}`}>
-              {setoran?.status === "diterima" ? "✓ Setoran ke daerah telah diterima" : setoran ? "Setoran ke daerah: menunggu daerah" : "Belum setor ke daerah"}</Link>}
+              {setoran?.status === "diterima" ? `✓ Setoran ke daerah telah diterima · ${waktu(setoran.diterima_pada)}` : setoran ? `Disetor ke daerah ${waktu(setoran.disetor_pada)}, menunggu daerah` : "Belum setor ke daerah"}</Link>}
           </div>
         </div>
         {ks.length > 1 && (
