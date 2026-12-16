@@ -19,7 +19,7 @@ const lokasi = (r: { kota: string | null; wilayah: string | null; negara: string
 const samar = (ip: string | null) => (ip ? ip.replace(/(\d+\.\d+)\.\d+\.\d+$/, "$1.x.x").replace(/^([0-9a-f]+:[0-9a-f]+):.*$/i, "$1:…") : "-");
 
 export default async function PantauAkses({ searchParams }: { searchParams: Promise<{ j?: string }> }) {
-  await wajibLogin("operator", "admin_daerah");
+  await wajibLogin("operator");
   const { j } = await searchParams;
   const jenis = j && JENIS[j] ? j : null;
   const [ringkas] = (await sql`SELECT
