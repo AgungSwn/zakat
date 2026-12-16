@@ -48,9 +48,8 @@ body {
 .tabel tbody tr:hover td { @apply bg-emas-300/15; }
 .tabel td { @apply px-3 py-2 border-t border-tosca-100 align-top; }
 .tabel .num { @apply text-right tabular-nums whitespace-nowrap; }
-/* Kolom yang disorot (mis. Total SB): warna emas tipis, tetap terlihat di baris genap/hover & saat dicetak */
-.tabel th.kol-sorot, .tabel td.kol-sorot { background-color: color-mix(in oklab, var(--color-emas-300) 22%, white) !important; background-image: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.tabel tbody tr:nth-child(even) td.kol-sorot { background-color: color-mix(in oklab, var(--color-emas-300) 28%, white) !important; }
+/* Kolom yang disorot (mis. Total SB): huruf hijau agak tebal */
+.tabel td.kol-sorot { color: var(--color-hijau-700); font-weight: 600; }
 .lencana { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap leading-5 align-middle; }
 
 .isian-manual { background-color: var(--color-amber-50) !important; }
