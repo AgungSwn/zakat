@@ -24,29 +24,30 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
       <section className="space-y-2">
         <h2 className="font-semibold text-hijau-900">Desa</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {baris.map((b) => (
+          {baris.map((b, i) => { const w = WARNA_DESA[i % WARNA_DESA.length]; return (
             <Link key={b.desa.id} href={`/desa?d=${b.desa.id}`}
-              className={`kartu !p-4 block transition hover:-translate-y-0.5 hover:shadow-lg border-l-4 ${b.kosong ? "border-l-slate-300 opacity-80" : "border-l-emas-400"}`}>
-              <div className="flex items-center justify-between gap-2">
+              className={`kartu !p-4 block relative overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg border-l-4 ${w.nuansa} ${w.garis} ${b.kosong ? "opacity-80" : ""}`}>
+              <div className={`absolute -right-6 -top-6 h-20 w-20 rounded-full bg-gradient-to-br opacity-15 ${w.ikon}`} />
+              <div className="relative flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className={`shrink-0 grid place-items-center h-9 w-9 rounded-xl ${b.kosong ? "bg-slate-100 text-slate-400" : "bg-gradient-to-br from-hijau-800 to-hijau-600 text-emas-300"}`}><Ikon n="desa" /></div>
+                  <div className={`shrink-0 grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-br shadow-md ${w.ikon}`}><Ikon n="desa" /></div>
                   <div className="min-w-0"><div className="font-semibold text-hijau-900 truncate">Desa {b.desa.nama}</div>
                     <div className="text-xs text-slate-500">{b.jmlKelompok ? `${b.jmlKelompok} kelompok · ${b.diterima} laporan diterima` : "Belum ada kelompok"}</div></div>
                 </div>
                 <span className="flex items-center gap-1"><LencanaSetoran s={st(b.desa.id)} /><span className="text-tosca-600 text-lg">›</span></span>
               </div>
               {b.kosong ? (
-                <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-500 text-center">Belum ada data</div>
+                <div className="relative mt-3 rounded-xl bg-white/70 p-3 text-sm text-slate-500 text-center">Belum ada data</div>
               ) : (
-                <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-                  <div className="rounded-xl bg-tosca-50 p-2"><div className="text-[11px] text-slate-500">Muzaki</div><div className="font-semibold tabular-nums">{angka(b.muzaki)}</div></div>
-                  <div className="rounded-xl bg-tosca-50 p-2"><div className="text-[11px] text-slate-500">Fitrah</div><div className="font-semibold tabular-nums">{angka(b.so)} So&apos;</div></div>
-                  <div className="rounded-xl bg-sky-50 p-2"><div className="text-[11px] text-slate-500">Zakat maal</div><div className="font-semibold tabular-nums text-sm">{rupiah(b.maal)}</div></div>
-                  <div className="rounded-xl bg-emas-300/20 p-2"><div className="text-[11px] text-slate-500">Setor ke daerah</div><div className="font-semibold tabular-nums text-sm">{rupiah(b.setor)}</div></div>
+                <div className="relative mt-3 grid grid-cols-2 gap-2 text-center">
+                  <div className="rounded-xl bg-white/75 p-2"><div className="text-[11px] text-slate-500">Muzaki</div><div className="font-semibold tabular-nums">{angka(b.muzaki)}</div></div>
+                  <div className="rounded-xl bg-white/75 p-2"><div className="text-[11px] text-slate-500">Fitrah</div><div className="font-semibold tabular-nums">{angka(b.so)} So&apos;</div></div>
+                  <div className="rounded-xl bg-white/75 p-2"><div className="text-[11px] text-slate-500">Zakat maal</div><div className="font-semibold tabular-nums text-sm">{rupiah(b.maal)}</div></div>
+                  <div className="rounded-xl bg-white/75 p-2"><div className="text-[11px] text-slate-500">Setor ke daerah</div><div className="font-semibold tabular-nums text-sm">{rupiah(b.setor)}</div></div>
                 </div>
               )}
             </Link>
-          ))}
+          ); })}
         </div>
       </section>
 
@@ -90,6 +91,16 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
     </>
   );
 }
+
+/** Warna tiap kotak desa (bergiliran), supaya kotak desa warna-warni. */
+const WARNA_DESA = [
+  { nuansa: "nuansa-tosca", garis: "!border-l-tosca-500", ikon: "from-tosca-600 to-tosca-400 text-white" },
+  { nuansa: "nuansa-emas", garis: "!border-l-emas-500", ikon: "from-emas-500 to-emas-300 text-hijau-900" },
+  { nuansa: "nuansa-biru", garis: "!border-l-sky-500", ikon: "from-sky-600 to-sky-400 text-white" },
+  { nuansa: "nuansa-hijau", garis: "!border-l-hijau-600", ikon: "from-hijau-800 to-hijau-600 text-emas-300" },
+  { nuansa: "nuansa-ungu", garis: "!border-l-violet-400", ikon: "from-violet-500 to-violet-300 text-white" },
+  { nuansa: "nuansa-pink", garis: "!border-l-rose-400", ikon: "from-rose-400 to-pink-300 text-white" },
+] as const;
 
 function LencanaSetoran({ s, panjang = false }: { s?: Setoran; panjang?: boolean }) {
   if (s?.status === "diterima") return <span className="lencana bg-hijau-800 text-emas-300">{panjang ? `✓ Diterima ${waktu(s.diterima_pada)}` : "✓"}</span>;
