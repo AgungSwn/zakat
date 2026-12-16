@@ -72,19 +72,19 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
           <section className="kartu space-y-2">
             <h2 className="font-semibold text-hijau-900">Setoran ke daerah per desa</h2>
             <div className="overflow-x-auto"><table className="tabel">
-              <thead><tr><th>Desa</th><th className="num">SB fitrah</th><th className="num">SB maal</th><th className="num">Sabilillah</th><th className="num">Mustahiq maal</th><th className="num">Amil daerah</th><th className="num">Total setor</th><th>Status setoran</th></tr></thead>
+              <thead><tr><th>Desa</th><th className="num">SB fitrah</th><th className="num">SB maal</th><th className="num kol-sorot">Total SB</th><th className="num">Mustahiq maal</th><th className="num">Amil daerah</th><th className="num">Total setor</th><th>Status setoran</th></tr></thead>
               <tbody>
                 {baris.map((b) => (
                   <tr key={b.desa.id}><td>{b.desa.nama}</td>
                     {b.kosong ? <td colSpan={6} className="text-slate-400 text-center">Belum ada data</td> : <>
-                      <td className="num">{rupiah(b.sbFitrah)}</td><td className="num">{rupiah(b.sbMaal)}</td><td className="num">{rupiah(b.sb)}</td>
+                      <td className="num">{rupiah(b.sbFitrah)}</td><td className="num">{rupiah(b.sbMaal)}</td><td className="num kol-sorot">{rupiah(b.sb)}</td>
                       <td className="num">{rupiah(b.mustahiq)}</td><td className="num">{rupiah(b.amilDaerah)}</td><td className="num font-semibold">{rupiah(b.setor)}</td></>}
                     <td><Link href={`/desa?d=${b.desa.id}`}><LencanaSetoran s={st(b.desa.id)} panjang /></Link></td></tr>
                 ))}
-                <tr className="font-semibold bg-tosca-50"><td>Jumlah</td><td className="num">{rupiah(T.sbFitrah)}</td><td className="num">{rupiah(T.sbMaal)}</td><td className="num">{rupiah(T.sb)}</td><td className="num">{rupiah(T.mustahiq)}</td><td className="num">{rupiah(T.amilDaerah)}</td><td className="num">{rupiah(T.setor)}</td><td>{nDiterima} diterima</td></tr>
+                <tr className="font-semibold bg-tosca-50"><td>Jumlah</td><td className="num">{rupiah(T.sbFitrah)}</td><td className="num">{rupiah(T.sbMaal)}</td><td className="num kol-sorot">{rupiah(T.sb)}</td><td className="num">{rupiah(T.mustahiq)}</td><td className="num">{rupiah(T.amilDaerah)}</td><td className="num">{rupiah(T.setor)}</td><td>{nDiterima} diterima</td></tr>
               </tbody>
             </table></div>
-            <p className="text-xs text-slate-500">Sabilillah = SB daerah dari zakat fitrah (dijual per So&apos;) dan zakat maal. Total setor = Sabilillah + mustahiq maal 45% + amil daerah. Klik status untuk menerima setoran di halaman desa.</p>
+            <p className="text-xs text-slate-500">Total SB = SB fitrah (dijual per So&apos;) + SB maal. Total setor = Total SB + mustahiq maal 45% + amil daerah. Klik status untuk menerima setoran di halaman desa.</p>
           </section>
         </>
       )}
