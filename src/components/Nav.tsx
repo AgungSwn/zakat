@@ -3,11 +3,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ikon, type NamaIkon } from "./Ikon";
 
-export type ItemNav = { href: string; label: string; ikon: NamaIkon };
+export type ItemNav = { href: string; label: string; ikon: NamaIkon; /** label menu bawah (HP); bawaan: kata terakhir label */ pendek?: string };
 
 export function Nav({ items, jenis }: { items: ItemNav[]; jenis: "samping" | "bawah" }) {
   const path = usePathname();
-  const aktif = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  const aktif = (h: string) => (h === "/" ? path === "/" : path === h || path.startsWith(h + "/"));
   if (jenis === "samping")
     return (
       <nav className="flex flex-col gap-1">
@@ -24,7 +24,7 @@ export function Nav({ items, jenis }: { items: ItemNav[]; jenis: "samping" | "ba
         {items.map((i) => (
           <Link key={i.href} href={i.href}
             className={`flex-1 min-w-[68px] flex flex-col items-center gap-0.5 py-2 text-[11px] ${aktif(i.href) ? "text-hijau-800 font-semibold" : "text-slate-500"}`}>
-            <span className={`grid place-items-center h-7 w-12 rounded-full ${aktif(i.href) ? "bg-gradient-to-r from-hijau-700 to-tosca-500 text-emas-300" : ""}`}><Ikon n={i.ikon} /></span> {i.label.split(" ").slice(-1)[0]}
+            <span className={`grid place-items-center h-7 w-12 rounded-full ${aktif(i.href) ? "bg-gradient-to-r from-hijau-700 to-tosca-500 text-emas-300" : ""}`}><Ikon n={i.ikon} /></span> {i.pendek ?? i.label.split(" ").slice(-1)[0]}
           </Link>
         ))}
       </nav>

@@ -133,7 +133,7 @@ export async function ringkasanDaerah(p: Periode) {
       kosong: D.kel.length === 0 || (muzaki === 0 && D.maal.total === 0),
       muzaki, so: D.fitrah.total, beras, uangSo, maal: D.maal.total,
       sbSo: D.fitrah.sbSo, amilDaerahSo: D.fitrah.amilDaerahSo,
-      sbFitrah: D.fitrah.sbRp, sbMaal: D.maal.sb, sb, mustahiq, amilDaerah, setor: sb + mustahiq + amilDaerah, amilDesa: D.amilDesaPool,
+      sbFitrah: D.fitrah.sbRp, sbMaal: D.maal.sb, sb, mustahiq, amilDaerah, amilDaerahFitrah: D.fitrah.amilDaerahRp, amilDaerahMaal: D.maal.amilDaerah, setor: sb + mustahiq + amilDaerah, amilDesa: D.amilDesaPool,
     };
   }));
   type B = (typeof baris)[number];
@@ -141,7 +141,8 @@ export async function ringkasanDaerah(p: Periode) {
   const total = {
     muzaki: t((b) => b.muzaki), so: t((b) => b.so), beras: t((b) => b.beras), uangSo: t((b) => b.uangSo), maal: t((b) => b.maal),
     sbSo: t((b) => b.sbSo), amilDaerahSo: t((b) => b.amilDaerahSo), sbFitrah: t((b) => b.sbFitrah), sbMaal: t((b) => b.sbMaal),
-    sb: t((b) => b.sb), mustahiq: t((b) => b.mustahiq), amilDaerah: t((b) => b.amilDaerah), setor: t((b) => b.setor), amilDesa: t((b) => b.amilDesa),
+    sb: t((b) => b.sb), mustahiq: t((b) => b.mustahiq), amilDaerah: t((b) => b.amilDaerah),
+    amilDaerahFitrah: t((b) => b.amilDaerahFitrah), amilDaerahMaal: t((b) => b.amilDaerahMaal), setor: t((b) => b.setor), amilDesa: t((b) => b.amilDesa),
     melapor: baris.filter((b) => !b.kosong).length,
   };
   return { baris, total };
@@ -183,4 +184,13 @@ export async function dapukanAmil(tingkat: "daerah" | "desa" | "kelompok", id: n
       ? await sql`SELECT keterangan FROM amil WHERE tingkat='desa' AND desa_id=${id ?? 0} AND lower(nama)=lower(${nama}) ORDER BY aktif DESC, id LIMIT 1`
       : await sql`SELECT keterangan FROM amil WHERE tingkat='kelompok' AND kelompok_id=${id ?? 0} AND lower(nama)=lower(${nama}) ORDER BY aktif DESC, id LIMIT 1`;
   return (r[0]?.keterangan as string | null) ?? null;
+}
+
+export type AmilBagian = { id: number; nama: string; porsi: number | string; diserahkan_so: number | string | null; diserahkan_rp: number | string | null; lunas: boolean };
+
+/** Daftar amil penerima bagian (Bagian Amil) tingkat kelompok (beri kelompokId) atau daerah. */
+export async function amilBagian(p: Periode, tingkat: "kelompok" | "daerah", kelompokId?: number): Promise<AmilBagian[]> {
+  return (tingkat === "daerah"
+    ? await sql`SELECT * FROM amil_bagian WHERE periode_id=${p.id} AND tingkat='daerah' ORDER BY id`
+    : await sql`SELECT * FROM amil_bagian WHERE periode_id=${p.id} AND tingkat='kelompok' AND kelompok_id=${kelompokId ?? 0} ORDER BY id`) as AmilBagian[];
 }
