@@ -56,16 +56,19 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   const { ks, dipilih: dk, desas, desaDipilih } = await pilihKelompok(lingkup, sp.k === "desa" || sp.k === "rekap" ? undefined : sp.k, sp.d);
   const daerah = u.peran === "admin_daerah";
   const bolehRekap = tingkatDesa(u) || daerah;
+  // Pilihan desa: admin daerah memilih dari semua desa; admin/KI desa hanya desanya sendiri.
+  const desaSendiri = !daerah && tingkatDesa(u) && u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : undefined;
+  const pilDesa = desas ?? (desaSendiri ? [desaSendiri] : undefined);
+  const desaAktif = desaDipilih ?? desaSendiri;
   const qDesa = daerah && desaDipilih ? `&d=${desaDipilih.id}` : "";
-  const tombolDesa = (aktif: "desa" | "rekap" | null) => bolehRekap && (
-    <>
-      <a href={`/maal?k=rekap${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif === "rekap" ? "bg-violet-600 text-white border-violet-600 shadow-md" : "bg-violet-50 border-violet-200 text-violet-800 hover:bg-violet-100"}`}>📊 Rekap Sedesa</a>
-      <a href={`/maal?k=desa${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif === "desa" ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>
-    </>
+  const tombolLangsung = (aktif: boolean) => bolehRekap && (
+    <div className="flex flex-wrap gap-2">
+      <a href={`/maal?k=desa${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>
+    </div>
   );
-  if (sp.k === "rekap" && bolehRekap) {
-    const desaR = daerah ? desaDipilih : u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : undefined;
-    if (desaR) return <RekapSedesa p={p} desa={desaR} ks={ks} pilih={<div className="space-y-2"><PilihKelompok ks={ks} path="/maal" desas={desas} desaDipilih={desaDipilih} /><div className="flex flex-wrap gap-2">{tombolDesa("rekap")}</div></div>} />;
+  // Klik nama desa (tanpa pilih kelompok) = rekap sedesa; klik kelompok = data kelompok itu.
+  if (bolehRekap && (!sp.k || sp.k === "rekap") && desaAktif) {
+    return <RekapSedesa p={p} desa={desaAktif} ks={ks} pilih={<div className="space-y-2"><PilihKelompok ks={ks} path="/maal" desas={pilDesa} desaDipilih={desaAktif} />{tombolLangsung(false)}</div>} />;
   }
   // "Langsung ke Desa": desa sendiri (admin/KI desa) atau desa yang dipilih (admin daerah)
   const desaLangsung = sp.k === "desa" ? (daerah ? desaDipilih ?? null : tingkatDesa(u) && u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : null) : null;
@@ -88,8 +91,8 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
     <>
       <h1 className="judul">Zakat Maal, Tijaroh, Zuru' & Ternak · {desa ? `Langsung ke Desa ${desaLangsung!.nama}` : dipilih!.nama}</h1>
       <div className="space-y-2">
-        <PilihKelompok ks={ks} dipilih={dipilih} path="/maal" desas={desas} desaDipilih={desaDipilih} />
-        {bolehRekap && <div className="flex flex-wrap gap-2">{tombolDesa(desa ? "desa" : null)}</div>}
+        <PilihKelompok ks={ks} dipilih={dipilih} path="/maal" desas={pilDesa} desaDipilih={desaAktif} />
+        {tombolLangsung(desa)}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat aksen="emas" label="Harga emas / gram" nilai={rupiah(Number(p.harga_emas_per_gram))} />
