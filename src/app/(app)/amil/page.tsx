@@ -4,6 +4,7 @@ import { wajibLogin, catatLog } from "@/lib/auth";
 import { periodeAktif, ringkasanDesa } from "@/lib/data";
 import { rupiah, hurufJudul, titik } from "@/lib/hitung";
 import { Peringatan, Stat } from "@/components/ui";
+import { Cetak } from "@/components/Cetak";
 
 type A = { id: number; nama: string; dibayar: string | null; lunas: boolean };
 
@@ -40,7 +41,7 @@ export default async function AmilDesa() {
   const dibayar = rows.reduce((a, r) => a + Number(r.dibayar ?? 0), 0);
   return (
     <>
-      <h1 className="judul">Bagian Amil Zakat Desa {u.nama_desa} {p.tahun}</h1>
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Bagian Amil Zakat Desa {u.nama_desa} {p.tahun}</h1><Cetak /></div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat label="Dari zakat maal" nilai={rupiah(D.maal.amilDesa)} />
         <Stat label="Dari zakat fitrah" nilai={rupiah(D.fitrah.amilDesaRp)} />
@@ -48,7 +49,20 @@ export default async function AmilDesa() {
         <Stat label={`Per orang (${rows.length} amil)`} nilai={rupiah(per)} sub={`dibulatkan ${rupiah(Math.round(per / 1000) * 1000)}`} />
       </div>
       <Peringatan jenis={Math.abs(D.amilDesaPool - dibayar) < 1 ? "hijau" : "kuning"}>Sudah diserahkan {rupiah(dibayar)} dari {rupiah(D.amilDesaPool)} · selisih pembulatan {rupiah(D.amilDesaPool - dibayar)}.</Peringatan>
-      <div className="kartu divide-y divide-tosca-100">
+      {/* Versi cetak: daftar amil sebagai tabel (isian di bawah disembunyikan saat dicetak) */}
+      <div className="kartu !p-0 overflow-x-auto hidden print:block">
+        <table className="tabel tabel-ringkas tabel-angka">
+          <thead><tr><th>No</th><th>Nama amil desa</th><th className="num">Diserahkan (Rp)</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            {rows.map((a, i) => (
+              <tr key={a.id}><td className="text-slate-500">{i + 1}</td><td className="font-medium">{a.nama}</td><td className="num">{a.dibayar != null ? rupiah(Number(a.dibayar)) : "-"}</td><td>{a.lunas ? "Lunas" : "Belum lunas"}</td></tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={4} className="text-slate-500">Belum ada amil desa.</td></tr>}
+            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah</td><td className="num">{rupiah(dibayar)}</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="kartu divide-y divide-tosca-100 print:hidden">
         {rows.map((a) => (
           <div key={a.id} className="py-2 flex flex-wrap gap-2 items-end">
             <form action={simpan} className="flex flex-wrap gap-2 items-end flex-1">

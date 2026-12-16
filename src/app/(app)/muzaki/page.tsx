@@ -8,6 +8,7 @@ import { PilihKelompok, Peringatan, Status } from "@/components/ui";
 import { FormOtomatis } from "@/components/FormOtomatis";
 import { PilihBentuk } from "@/components/PilihBentuk";
 import { IsianLahir } from "@/components/IsianLahir";
+import { Cetak } from "@/components/Cetak";
 
 const STATUS = ["KK", "ISTRI", "SUAMI", "ANAK", "IBU", "AYAH", "MANTU", "CUCU", "ADIK", "BUJANG", "JANDA", "DUDA", "JAMAAH", "MUDAMUDI", "LAINNYA"];
 /** Status zakat muzaki. Daftar = baru terdaftar (belum dihitung); Titip & Ikror dihitung di laporan. */
@@ -176,14 +177,18 @@ function FormMuzaki({ m, kid, aksi, tombol, kks, kkAwal, filterKK }: {
 
 /** Tombol Daftar / Titip / Ikror untuk satu muzaki. */
 function TombolBayar({ m, kid, edit }: { m: Muzaki; kid: number; edit: boolean }) {
-  if (!edit) return <span className={`lencana ${WARNA_BAYAR[m.status_bayar]}`}>{BAYAR.find(([b]) => b === m.status_bayar)?.[1]}</span>;
+  const lencana = <span className={`lencana ${WARNA_BAYAR[m.status_bayar]}`}>{BAYAR.find(([b]) => b === m.status_bayar)?.[1]}</span>;
+  if (!edit) return lencana;
   return (
-    <form action={ubahBayar} className="inline-flex rounded-full border border-tosca-200 overflow-hidden text-xs">
+    <>
+    <span className="hidden print:inline">{lencana}</span>
+    <form action={ubahBayar} className="print:hidden inline-flex rounded-full border border-tosca-200 overflow-hidden text-xs">
       <input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} />
       {BAYAR.map(([v, l]) => (
         <button key={v} name="status_bayar" value={v} className={`px-2 py-0.5 ${m.status_bayar === v ? WARNA_BAYAR[v] + " font-semibold" : "bg-white text-slate-500 hover:bg-tosca-50"}`}>{l}</button>
       ))}
     </form>
+    </>
   );
 }
 
@@ -223,13 +228,13 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="judul">Daftar Muzaki · {dipilih.nama} {p.tahun}</h1>
-        <Status s={lk.status} />
+        <div className="flex flex-wrap items-center gap-2"><Status s={lk.status} /><Cetak /></div>
       </div>
       <PilihKelompok ks={ks} dipilih={dipilih} path="/muzaki" desas={desas} desaDipilih={desaDipilih} />
       {sp.e === "nama" && <Peringatan jenis="merah">Nama wajib diisi.</Peringatan>}
-      {!edit && <Peringatan>Data hanya bisa dilihat. {lk.status !== "draft" ? "Laporan kelompok sudah diajukan; minta admin desa mengembalikan ke draft jika perlu koreksi." : ""}</Peringatan>}
+      {!edit && <div className="print:hidden"><Peringatan>Data hanya bisa dilihat. {lk.status !== "draft" ? "Laporan kelompok sudah diajukan; minta admin desa mengembalikan ke draft jika perlu koreksi." : ""}</Peringatan></div>}
       {edit && (
-        <details className="kartu" open={semua.length === 0 || !!sp.tambah}>
+        <details className="kartu print:hidden" open={semua.length === 0 || !!sp.tambah}>
           <summary className="cursor-pointer font-medium text-tosca-700">+ Tambah muzaki{kkDipilih ? ` ke keluarga ${kkDipilih.nama}` : ""}</summary>
           <div className="mt-3"><FormMuzaki kid={dipilih.id} aksi={tambah} tombol="Simpan" kks={kks} kkAwal={kkDipilih?.id} filterKK={filterKK} /></div>
           <p className="text-xs text-slate-500 mt-2">Muzaki baru berstatus <b>Daftar</b> dan belum dihitung. Ubah ke <b>Titip</b> atau <b>Ikror</b> lewat tombol di kolom Aksi setelah zakatnya diterima.</p>
@@ -239,7 +244,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
         const m = semua.find((r) => String(r.id) === sp.edit);
         if (!m) return null;
         return (
-          <div id="ubah" className="kartu border-tosca-300 space-y-2 scroll-mt-20">
+          <div id="ubah" className="kartu border-tosca-300 space-y-2 scroll-mt-20 print:hidden">
             <div className="flex justify-between"><div className="font-medium text-tosca-800">Ubah: {m.nama}</div><a href={url({ edit: undefined })} className="text-sm text-slate-500">Tutup</a></div>
             <FormMuzaki m={m} kid={dipilih.id} aksi={ubah} tombol="Simpan perubahan" kks={kks} filterKK={filterKK} />
             <form action={hapus}><input type="hidden" name="kelompok_id" value={dipilih.id} />{filterKK && <input type="hidden" name="filter_kk" value={filterKK} />}<input type="hidden" name="id" value={m.id} /><button className="btn-bahaya">Hapus {m.nama}</button></form>
@@ -248,7 +253,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
       })()}
       <div className="kartu !p-0 overflow-hidden">
         <div className="p-3 space-y-2 border-b border-tosca-100">
-          <FormOtomatis className="baris-isian">
+          <FormOtomatis className="baris-isian print:hidden">
             <input type="hidden" name="k" value={dipilih.id} />
             <div className="w-full sm:w-48"><label className="label">Cari nama</label><input name="q" defaultValue={q} placeholder="Nama…" className="input input-rapat" /></div>
             <div className="w-full sm:w-64"><label className="label">Keluarga (KK)</label>
@@ -262,26 +267,27 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
           </FormOtomatis>
           <div className="text-sm text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
             <span>{rows.length} orang{kkDipilih ? ` di keluarga ${kkDipilih.nama}` : ""}</span>
+            {(q || sFilter) && <span className="hidden print:inline">Filter: {[q && `nama "${q}"`, sFilter && `status ${BAYAR.find(([b]) => b === sFilter)?.[1]}`].filter(Boolean).join(", ")}</span>}
             <span><span className={`lencana ${WARNA_BAYAR.daftar}`}>Daftar {hit("daftar")}</span> <span className={`lencana ${WARNA_BAYAR.titip}`}>Titip {hit("titip")}</span> <span className={`lencana ${WARNA_BAYAR.ikror}`}>Ikror {hit("ikror")}</span></span>
             <span>Dihitung (titip + ikror): beras {angka(beras)} So' · uang {angka(uangSo)} So' ({rupiah(uang)})</span>
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="tabel tabel-ringkas">
-            <thead><tr><th>No</th><th>Nama</th><th>Keluarga</th><th>Status kel.</th><th>Umur</th><th>JM/SP</th><th>Zakat</th><th>{edit ? "Aksi" : "Status zakat"}</th></tr></thead>
+            <thead><tr><th>No</th><th>Nama</th><th>Keluarga</th><th>Status kel.</th><th>Umur</th><th>JM/SP</th><th>Zakat</th><th>{edit ? <><span className="print:hidden">Aksi</span><span className="hidden print:inline">Status zakat</span></> : "Status zakat"}</th></tr></thead>
             <tbody>
               {rows.map((m, i) => (
                 <tr key={m.id} className={m.status_bayar === "daftar" ? "text-slate-500" : `baris-${m.status_bayar}`}>
                   <td>{i + 1}</td><td className="font-medium">{m.nama}</td>
                   <td>{m.status_keluarga === "KK"
-                    ? <a href={url({ kk: m.id })} className="text-tosca-700 hover:underline text-xs">Lihat keluarga</a>
+                    ? <><a href={url({ kk: m.id })} className="text-tosca-700 hover:underline text-xs print:hidden">Lihat keluarga</a><span className="hidden print:inline">{m.nama}</span></>
                     : m.kk_id ? <a href={url({ kk: m.kk_id })} className="text-tosca-700 hover:underline">{m.nama_kk}</a> : <span className="text-slate-400">-</span>}</td>
                   <td>{m.status_keluarga}</td><td>{umurTampil(m) ?? "-"}</td>
                   <td>{m.kategori === "jamaah" ? "JM" : "SP"}</td>
                   <td>{edit
-                    ? <PilihBentuk key={`${m.bentuk}-${m.nominal_uang}`} aksi={ubahBentuk} kid={dipilih.id} id={m.id} bentuk={m.bentuk} nominal={m.nominal_uang} saran={lk.uang_per_so ?? undefined} />
+                    ? <><span className="print:hidden"><PilihBentuk key={`${m.bentuk}-${m.nominal_uang}`} aksi={ubahBentuk} kid={dipilih.id} id={m.id} bentuk={m.bentuk} nominal={m.nominal_uang} saran={lk.uang_per_so ?? undefined} /></span><span className="hidden print:inline">{m.bentuk === "uang" ? `Uang ${m.nominal_uang ? rupiah(m.nominal_uang) : ""}` : "Beras"}</span></>
                     : m.bentuk === "uang" ? `Uang ${m.nominal_uang ? rupiah(m.nominal_uang) : ""}` : "Beras"}</td>
-                  <td className="whitespace-nowrap"><TombolBayar m={m} kid={dipilih.id} edit={edit} />{edit && <a href={url({ edit: m.id }) + "#ubah"} className="text-tosca-600 text-xs ml-2">Ubah</a>}</td>
+                  <td className="whitespace-nowrap"><TombolBayar m={m} kid={dipilih.id} edit={edit} />{edit && <a href={url({ edit: m.id }) + "#ubah"} className="text-tosca-600 text-xs ml-2 print:hidden">Ubah</a>}</td>
                 </tr>
               ))}
             </tbody>

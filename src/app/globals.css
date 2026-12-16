@@ -208,3 +208,10 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-mode="hp"] .lencana { white-space: nowrap; }
   html[data-cetak-bagian] main input::placeholder { color: transparent !important; }
 }
+
+/* Bagian berwarna (sampul beranda, grafik batang) tetap berwarna di PDF walau opsi "Grafik latar" mati */
+@media print {
+  .warna-cetak, .warna-cetak * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html[data-cetak-bagian] .warna-cetak.rounded-3xl { box-shadow: none !important; }
+  html[data-cetak-mode="hp"] .warna-cetak.rounded-3xl { padding: 10px !important; border-radius: 12px !important; }
+}

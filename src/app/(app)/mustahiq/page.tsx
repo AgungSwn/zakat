@@ -4,6 +4,7 @@ import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog, type Penggun
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah, ringkasanKelompok, setoranDesa, type Periode, type LapKel, type Kelompok } from "@/lib/data";
 import { angka, hurufJudul, bagiAdil } from "@/lib/hitung";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
+import { Cetak } from "@/components/Cetak";
 
 const KAT = { 1: "Ringan", 2: "Sedang", 3: "Berat" } as Record<number, string>;
 const WARNA_KAT: Record<number, string> = {
@@ -139,7 +140,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
     <span title={sama ? "Sesuai saran" : `Saran ${teks} So'`} className={`text-[11px] whitespace-nowrap ${sama ? "text-hijau-700" : "text-amber-700"}`}>{sama ? "✓" : `saran ${teks}`}</span>;
   return (
     <>
-      <h1 className="judul">Mustahiq · {dipilih.nama} {p.tahun}</h1>
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Mustahiq · {dipilih.nama} {p.tahun}</h1><Cetak /></div>
       <PilihKelompok ks={ks} dipilih={dipilih} path="/mustahiq" desas={desas} desaDipilih={desaDipilih} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -149,10 +150,10 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
         <Stat ikon="orang" aksen={sudah === rows.length && rows.length > 0 ? "hijau" : "tosca"} label="Sudah diserahkan" nilai={`${sudah} / ${rows.length}`} sub={rows.length - sudah > 0 ? `${rows.length - sudah} belum` : rows.length ? "semua sudah" : ""} />
       </div>
       {!pas && <Peringatan>Bagian fitrah mustahiq harus tepat <b>{angka(hak)} So'</b> sebelum laporan kelompok bisa diajukan dan disetujui. Sekarang {angka(totSo)} So'.</Peringatan>}
-      {!edit && <Peringatan jenis="hijau">Daftar dan bagian mustahiq hanya bisa dilihat.{bisaSerah ? " Penyerahan zakat tetap bisa dicatat." : ""}</Peringatan>}
+      {!edit && <div className="print:hidden"><Peringatan jenis="hijau">Daftar dan bagian mustahiq hanya bisa dilihat.{bisaSerah ? " Penyerahan zakat tetap bisa dicatat." : ""}</Peringatan></div>}
 
       {edit && rows.length > 0 && (
-        <div className="kartu nuansa-biru flex flex-wrap items-center gap-3 text-sm">
+        <div className="kartu nuansa-biru flex flex-wrap items-center gap-3 text-sm print:hidden">
           <div className="flex-1 min-w-60">
             <b>Saran pembagian adil berdasarkan tanggungan.</b> Ringan dapat 1 bagian, sedang 2 bagian, berat 3 bagian.
             Fitrah dari hak mustahiq kelompok ({angka(hak)} So&apos;). Angka saran tetap bisa diubah per orang.
@@ -164,7 +165,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
       )}
 
       {bisaSerah && rows.length > 0 && sudah < rows.length && (
-        <form id="serah-kolektif" action={serahkanKolektif} className="kartu nuansa-hijau flex flex-wrap items-center gap-3 text-sm"><input type="hidden" name="kelompok_id" value={kid} />
+        <form id="serah-kolektif" action={serahkanKolektif} className="kartu nuansa-hijau flex flex-wrap items-center gap-3 text-sm print:hidden"><input type="hidden" name="kelompok_id" value={kid} />
           <div className="flex-1 min-w-60">
             <b>Penyerahan fitrah ke mustahiq.</b> Centang mustahiq di kolom Penyerahan lalu tekan <i>Serahkan yang dicentang</i>,
             atau langsung serahkan ke semua {rows.length - sudah} yang belum menerima ({angka(rows.filter((r) => !r.diserahkan).reduce((a, r) => a + Number(r.bagian_fitrah_so), 0))} So&apos;).
@@ -183,17 +184,17 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
 
       <div className="kartu !p-0 overflow-x-auto">
         <table className="tabel tabel-isian">
-          <thead><tr><th className="w-10">No</th><th>Nama</th><th>Tanggungan</th><th className="num">Fitrah (So&apos;)</th>{edit && <th></th>}<th>Penyerahan</th></tr></thead>
+          <thead><tr><th className="w-10">No</th><th>Nama</th><th>Tanggungan</th><th className="num">Fitrah (So&apos;)</th>{edit && <th className="print:hidden"></th>}<th>Penyerahan</th></tr></thead>
           <tbody>
             {rows.map((m, i) => (
               <tr key={`${m.id}-${m.bagian_fitrah_so}`}>
                 <td className="text-slate-500 text-center">{i + 1}</td>
                 {edit ? <>
-                  <td><input form={`m${m.id}`} name="nama" defaultValue={m.nama} className="input input-rapat min-w-44" required /></td>
-                  <td><select form={`m${m.id}`} name="kategori" defaultValue={m.kategori} className="input input-rapat !w-28">{[1, 2, 3].map((k) => <option key={k} value={k}>{k} · {KAT[k]}</option>)}</select></td>
-                  <td className="num"><div className="flex items-center justify-end gap-1.5"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="1" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-16" />
+                  <td><input form={`m${m.id}`} name="nama" defaultValue={m.nama} className="input input-rapat min-w-44 print:hidden" required /><span className="hidden print:inline font-medium">{m.nama}</span></td>
+                  <td><select form={`m${m.id}`} name="kategori" defaultValue={m.kategori} className="input input-rapat !w-28 print:hidden">{[1, 2, 3].map((k) => <option key={k} value={k}>{k} · {KAT[k]}</option>)}</select><span className={`hidden print:inline lencana ${WARNA_KAT[m.kategori]}`}>{m.kategori} · {KAT[m.kategori]}</span></td>
+                  <td className="num"><span className="hidden print:inline">{angka(Number(m.bagian_fitrah_so))}</span><div className="flex items-center justify-end gap-1.5 print:hidden"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="1" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-16" />
                     <Saran teks={angka(saran.get(m.id) ?? 0)} sama={!beda(m)} /></div></td>
-                  <td className="whitespace-nowrap"><button form={`m${m.id}`} className="btn-garis !py-1 !px-3">Simpan</button>
+                  <td className="whitespace-nowrap print:hidden"><button form={`m${m.id}`} className="btn-garis !py-1 !px-3">Simpan</button>
                     <form action={hapus} className="inline"><input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} /><button title="Hapus mustahiq" aria-label="Hapus" className="text-rose-500 hover:text-rose-700 ml-2 px-1">✕</button></form></td>
                 </> : <>
                   <td className="font-medium">{m.nama}</td>
@@ -207,14 +208,14 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
                         {bisaSerah && <button name="aksi" value="batal" className="text-xs text-slate-500 underline">batal</button>}</form>
                     : bisaSerah
                       ? <label className="inline-flex items-center gap-2 cursor-pointer text-slate-600">
-                          <input type="checkbox" form="serah-kolektif" name="ids" value={m.id} className="size-4 accent-hijau-700" />
+                          <input type="checkbox" form="serah-kolektif" name="ids" value={m.id} className="size-4 accent-hijau-700 print:hidden" />
                           <span className="lencana bg-slate-100 text-slate-500">Belum</span></label>
                       : <span className="lencana bg-slate-100 text-slate-500">Belum</span>}
                 </td>
               </tr>
             ))}
             {edit && (
-              <tr className="bg-emas-300/10">
+              <tr className="bg-emas-300/10 print:hidden">
                 <td className="text-center text-tosca-600">+</td>
                 <td><input form="m-baru" name="nama" placeholder="Nama mustahiq baru" className="input input-rapat min-w-44" required /></td>
                 <td><select form="m-baru" name="kategori" defaultValue={1} className="input input-rapat !w-28">{[1, 2, 3].map((k) => <option key={k} value={k}>{k} · {KAT[k]}</option>)}</select></td>
@@ -223,7 +224,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
                 <td></td>
               </tr>
             )}
-            <tr className="font-semibold bg-tosca-50"><td></td><td colSpan={2}>Jumlah</td><td className="num">{angka(totSo)}</td>{edit && <td></td>}<td>{sudah} dari {rows.length} diserahkan</td></tr>
+            <tr className="font-semibold bg-tosca-50"><td></td><td colSpan={2}>Jumlah</td><td className="num">{angka(totSo)}</td>{edit && <td className="print:hidden"></td>}<td>{sudah} dari {rows.length} diserahkan</td></tr>
           </tbody>
         </table>
         {rows.length === 0 && !edit && <p className="p-6 text-center text-slate-500 text-sm">Belum ada mustahiq.</p>}
