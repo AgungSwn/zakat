@@ -53,8 +53,20 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const p = await periodeAktif();
   const lingkup = lingkupKelompok(u);
-  const { ks, dipilih: dk, desas, desaDipilih } = await pilihKelompok(lingkup, sp.k === "desa" ? undefined : sp.k, sp.d);
+  const { ks, dipilih: dk, desas, desaDipilih } = await pilihKelompok(lingkup, sp.k === "desa" || sp.k === "rekap" ? undefined : sp.k, sp.d);
   const daerah = u.peran === "admin_daerah";
+  const bolehRekap = tingkatDesa(u) || daerah;
+  const qDesa = daerah && desaDipilih ? `&d=${desaDipilih.id}` : "";
+  const tombolDesa = (aktif: "desa" | "rekap" | null) => bolehRekap && (
+    <>
+      <a href={`/maal?k=desa${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif === "desa" ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>
+      <a href={`/maal?k=rekap${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif === "rekap" ? "bg-violet-600 text-white border-violet-600 shadow-md" : "bg-violet-50 border-violet-200 text-violet-800 hover:bg-violet-100"}`}>Rekap Sedesa</a>
+    </>
+  );
+  if (sp.k === "rekap" && bolehRekap) {
+    const desaR = daerah ? desaDipilih : u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : undefined;
+    if (desaR) return <RekapSedesa p={p} desa={desaR} ks={ks} pilih={<div className="flex gap-2 overflow-x-auto"><PilihKelompok ks={ks} path="/maal" desas={desas} desaDipilih={desaDipilih} />{tombolDesa("rekap")}</div>} />;
+  }
   // "Langsung ke Desa": desa sendiri (admin/KI desa) atau desa yang dipilih (admin daerah)
   const desaLangsung = sp.k === "desa" ? (daerah ? desaDipilih ?? null : tingkatDesa(u) && u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : null) : null;
   if (!dk && !desaLangsung) return <><PilihKelompok ks={ks} path="/maal" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
@@ -77,7 +89,7 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
       <h1 className="judul">Zakat Maal, Tijaroh, Zuru' & Ternak · {desa ? `Langsung ke Desa ${desaLangsung!.nama}` : dipilih!.nama}</h1>
       <div className="flex gap-2 overflow-x-auto">
         <PilihKelompok ks={ks} dipilih={dipilih} path="/maal" desas={desas} desaDipilih={desaDipilih} />
-        {(tingkatDesa(u) || daerah) && <a href={`/maal?k=desa${daerah && desaDipilih ? `&d=${desaDipilih.id}` : ""}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${desa ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>}
+        {tombolDesa(desa ? "desa" : null)}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat aksen="emas" label="Harga emas / gram" nilai={rupiah(Number(p.harga_emas_per_gram))} />
@@ -116,6 +128,66 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
         {rows.length === 0 && <p className="p-6 text-center text-slate-500 text-sm">Belum ada zakat maal.</p>}
       </div>
       {desa && <Peringatan jenis="hijau">Zakat maal yang diterima langsung desa dibagi tanpa amil kelompok: {BAGIAN.filter((b) => pct[b] > 0).map((b) => `${LABEL_BAGIAN[b]} ${pctLabel(pct[b])}`).join(", ")}.</Peringatan>}
+    </>
+  );
+}
+
+/** Rekap seluruh zakat maal satu desa: per kelompok + langsung ke desa, lalu daftar lengkapnya. */
+async function RekapSedesa({ p, desa, ks, pilih }: { p: Awaited<ReturnType<typeof periodeAktif>>; desa: { id: number; nama: string }; ks: { id: number; nama: string }[]; pilih: React.ReactNode }) {
+  const semua = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id=${p.id} AND desa_id=${desa.id} ORDER BY id`) as MaalRow[];
+  const pctK = persenDariPeriode(p);
+  const pctD = persenDesa(p);
+  const grup = [
+    ...ks.map((k) => ({ nama: k.nama, desa: false, h: hitungMaal(semua.filter((r) => r.kelompok_id === k.id), pctK) })),
+    { nama: "Langsung ke Desa", desa: true, h: hitungMaal(semua.filter((r) => r.kelompok_id == null || !ks.some((k) => k.id === r.kelompok_id)), pctD) },
+  ];
+  const bagian = BAGIAN.filter((b) => pctK[b] > 0 || pctD[b] > 0);
+  const total = grup.reduce((a, g) => a + g.h.total, 0);
+  const jumlahMuzaki = grup.reduce((a, g) => a + g.h.baris.length, 0);
+  const sum = (b: (typeof BAGIAN)[number]) => grup.reduce((a, g) => a + g.h.sum[b], 0);
+  const detail = grup.flatMap((g) => g.h.baris.map((r) => ({ ...r, grup: g.nama, desa: g.desa })));
+  const kepala = bagian.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}</th>);
+  return (
+    <>
+      <h1 className="judul">Rekap Zakat Maal Sedesa · Desa {desa.nama}</h1>
+      {pilih}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Stat aksen="hijau" label="Total maal sedesa" nilai={rupiah(total)} />
+        <Stat aksen="biru" label="Jumlah muzaki maal" nilai={String(jumlahMuzaki)} />
+        <Stat aksen="emas" label={LABEL_BAGIAN.sb} nilai={rupiah(sum("sb"))} />
+        <Stat aksen="ungu" label={LABEL_BAGIAN.mustahiq} nilai={rupiah(sum("mustahiq"))} />
+      </div>
+      <div className="kartu !p-0 overflow-x-auto">
+        <table className="tabel tabel-ringkas tabel-angka">
+          <thead><tr><th>No</th><th>Kelompok</th><th className="num">Muzaki</th><th className="num">Jumlah (Rp)</th>{kepala}</tr></thead>
+          <tbody>
+            {grup.map((g, i) => (
+              <tr key={g.nama} className={g.desa ? "bg-tosca-50/50" : ""}>
+                <td className="text-slate-500">{i + 1}</td><td className="font-medium">{g.nama}</td><td className="num">{g.h.baris.length}</td><td className="num font-semibold">{rupiah(g.h.total)}</td>
+                {bagian.map((b) => <td key={b} className="num">{g.h.sum[b] ? rupiah(g.h.sum[b]) : "-"}</td>)}
+              </tr>
+            ))}
+            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah sedesa</td><td className="num">{jumlahMuzaki}</td><td className="num">{rupiah(total)}</td>{bagian.map((b) => <td key={b} className="num">{rupiah(sum(b))}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 className="font-semibold text-tosca-800">Daftar zakat maal sedesa</h2>
+      <div className="kartu !p-0 overflow-x-auto">
+        <table className="tabel tabel-ringkas tabel-angka">
+          <thead><tr><th>No</th><th>Nama</th><th>Kelompok</th><th>Jenis</th><th className="num">Jumlah (Rp)</th>{kepala}</tr></thead>
+          <tbody>
+            {detail.map((r, i) => (
+              <tr key={r.id}>
+                <td className="text-slate-500">{i + 1}</td><td className="font-medium">{r.nama_muzaki}</td><td className={r.desa ? "text-tosca-700" : ""}>{r.grup}</td><td className="capitalize">{r.jenis}</td><td className="num font-semibold">{rupiah(r.jumlah)}</td>
+                {bagian.map((b) => <td key={b} className="num">{r.bagian[b] ? rupiah(r.bagian[b]) : "-"}</td>)}
+              </tr>
+            ))}
+            <tr className="font-semibold bg-tosca-50"><td colSpan={4}>Jumlah</td><td className="num">{rupiah(total)}</td>{bagian.map((b) => <td key={b} className="num">{rupiah(sum(b))}</td>)}</tr>
+          </tbody>
+        </table>
+        {detail.length === 0 && <p className="p-6 text-center text-slate-500 text-sm">Belum ada zakat maal di desa ini.</p>}
+      </div>
+      <Peringatan jenis="hijau">Maal kelompok dibagi {bagian.filter((b) => pctK[b] > 0).map((b) => `${LABEL_BAGIAN[b]} ${pctLabel(pctK[b])}`).join(", ")}. Maal langsung ke desa dibagi tanpa amil kelompok: {bagian.filter((b) => pctD[b] > 0).map((b) => `${LABEL_BAGIAN[b]} ${pctLabel(pctD[b])}`).join(", ")}.</Peringatan>
     </>
   );
 }
