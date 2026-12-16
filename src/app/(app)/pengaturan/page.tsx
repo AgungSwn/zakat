@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { sql } from "@/lib/db";
 import { wajibLogin, catatLog, lingkupKelompok, bolehLihatKelompok, namaTampil, type Pengguna } from "@/lib/auth";
-import { periodeAktif, daftarKelompok, laporanKelompok, daftarDesa } from "@/lib/data";
+import { periodeTerbaru as periodeAktif, daftarKelompok, laporanKelompok, daftarDesa } from "@/lib/data";
 import { Peringatan } from "@/components/ui";
 import { hurufJudul, titik } from "@/lib/hitung";
 import { TabAmil } from "./Amil";
@@ -119,6 +119,7 @@ async function periodeBaru(f: FormData) {
   const p = await periodeAktif();
   const tahun = p.tahun + 1;
   const salin = f.get("salin") === "on";
+  const salinMustahiq = f.get("salin_mustahiq") === "on";
   const baru = (await sql`INSERT INTO periode (tahun, harga_emas_per_gram, nisab_gram, kadar_maal, pct_sb_daerah, pct_mustahiq, pct_amil_kelompok, pct_amil_desa, pct_amil_daerah,
       desa_pct_sb_daerah, desa_pct_mustahiq, desa_pct_amil_desa, desa_pct_amil_daerah, nama_ki_desa)
     SELECT ${tahun}, harga_emas_per_gram, nisab_gram, kadar_maal, pct_sb_daerah, pct_mustahiq, pct_amil_kelompok, pct_amil_desa, pct_amil_daerah,
@@ -134,8 +135,11 @@ async function periodeBaru(f: FormData) {
   if (salin) await sql`UPDATE muzaki n SET kk_id = nk.id FROM muzaki o, muzaki ok, muzaki nk
     WHERE n.periode_id=${baru.id} AND o.periode_id=${p.id} AND o.kelompok_id=n.kelompok_id AND o.no_urut=n.no_urut
       AND ok.id=o.kk_id AND nk.periode_id=${baru.id} AND nk.kelompok_id=ok.kelompok_id AND nk.no_urut=ok.no_urut`;
+  // mustahiq: nama & tanggungan disalin; bagian fitrah/maal dan status penyerahan mulai dari nol
+  if (salinMustahiq) await sql`INSERT INTO mustahiq (periode_id, kelompok_id, nama, kategori)
+    SELECT ${baru.id}, kelompok_id, nama, kategori FROM mustahiq WHERE periode_id=${p.id} ORDER BY id`;
   await sql`UPDATE periode SET dikunci = true WHERE id=${p.id}`;
-  await catatLog(u, "periode_baru", { tahun, salin });
+  await catatLog(u, "periode_baru", { tahun, salin, salinMustahiq });
   revalidatePath("/", "layout");
   redirect("/pengaturan?tab=tahun&ok=1");
 }
@@ -267,6 +271,8 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <h2 className="font-semibold text-tosca-800">Buka tahun {p.tahun + 1}</h2>
         <p className="text-sm text-slate-600">Tahun {p.tahun} akan dikunci. Aturan dan harga ikut disalin.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="salin" defaultChecked /> Salin daftar muzaki sebagai awal (umur +1)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="salin_mustahiq" defaultChecked /> Salin daftar mustahiq sebagai awal (nama &amp; tanggungan; bagian fitrah diisi lagi)</label>
+        <p className="text-xs text-slate-500">Semua data yang disalin tetap bisa diubah dan dihapus di tahun baru. Data tahun {p.tahun} tetap bisa dilihat lewat pilihan tahun di atas.</p>
         <button className="btn-garis">Buka tahun baru</button>
       </form>}
     </>
