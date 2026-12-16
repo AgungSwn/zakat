@@ -12,6 +12,7 @@ async function simpan(f: FormData) {
   "use server";
   const u = await wajibLogin("admin_desa");
   const p = await periodeAktif();
+  if (p.dikunci) throw new Error("Periode dikunci");
   const d = u.desa_id!;
   const id = f.get("id") ? Number(f.get("id")) : null;
   const nama = hurufJudul(String(f.get("nama") ?? ""));
@@ -27,7 +28,9 @@ async function simpan(f: FormData) {
 async function hapus(f: FormData) {
   "use server";
   const u = await wajibLogin("admin_desa");
-  await sql`DELETE FROM amil_desa WHERE id=${Number(f.get("id"))} AND desa_id=${u.desa_id}`;
+  const p = await periodeAktif();
+  if (p.dikunci) throw new Error("Periode dikunci");
+  await sql`DELETE FROM amil_desa WHERE id=${Number(f.get("id"))} AND desa_id=${u.desa_id} AND periode_id=${p.id}`;
   await catatLog(u, "hapus_amil", { id: f.get("id") });
   revalidatePath("/amil");
 }
