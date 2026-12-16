@@ -54,7 +54,9 @@ export async function buatPdfHp(html2canvas: Html2Canvas, JsPDF: JsPDFKelas, tar
     el.querySelectorAll("input, textarea").forEach((i) => i.removeAttribute("placeholder"));
     await new Promise((ok) => setTimeout(ok, 300));
 
-    const canvas = await html2canvas(el, { scale: 3, backgroundColor: "#ffffff", windowWidth: LEBAR_PX, logging: false });
+    // Browser membatasi tinggi kanvas (~32.000 px): daftar panjang dirender dengan skala lebih kecil.
+    const skala = Math.max(1, Math.min(3, 30000 / Math.max(1, el.scrollHeight)));
+    const canvas = await html2canvas(el, { scale: skala, backgroundColor: "#ffffff", windowWidth: LEBAR_PX, logging: false });
     const isiMm = LEBAR_MM - 2 * TEPI_MM;
     const mmPerPx = isiMm / canvas.width;
     // Satu halaman panjang; kalau terlalu panjang, dipotong jadi beberapa halaman panjang.

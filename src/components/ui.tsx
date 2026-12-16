@@ -35,7 +35,7 @@ const PIL_WARNA = [
 /** Pilihan kelompok. Bila `desas` diisi (tingkat daerah), tampil pilihan desa dulu, lalu kelompok di desa itu. */
 export function PilihKelompok({ ks, dipilih, path, desas, desaDipilih }: { ks: Kelompok[]; dipilih?: Kelompok; path: string; desas?: { id: number; nama: string }[]; desaDipilih?: { id: number } }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 print:hidden">
       {desas && (
         <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
           {desas.map((d) => (
