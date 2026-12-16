@@ -96,6 +96,20 @@ async function serahkan(f: FormData) {
   revalidatePath("/mustahiq");
 }
 
+/** Serahkan fitrah ke semua mustahiq kelompok yang belum menerima sekaligus (kolektif), dengan satu tanggal. */
+async function serahkanKolektif(f: FormData) {
+  "use server";
+  const kid = Number(f.get("kelompok_id"));
+  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok");
+  const p = await periodeAktif();
+  if (p.dikunci || !(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
+  const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(String(f.get("tanggal"))) ? String(f.get("tanggal")) : hariIni();
+  const r = await sql`UPDATE mustahiq SET diserahkan=true, diserahkan_pada=${tanggal}
+    WHERE kelompok_id=${kid} AND periode_id=${p.id} AND NOT diserahkan RETURNING id`;
+  await catatLog(u, "mustahiq_diserahkan_kolektif", { kid, tanggal, jumlah: r.length });
+  revalidatePath("/mustahiq");
+}
+
 export default async function HalamanMustahiq({ searchParams }: { searchParams: Promise<{ d?: string; k?: string }> }) {
   const u = await wajibLogin();
   const sp = await searchParams;
@@ -139,6 +153,20 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
           </div>
           <form action={isiSaran} className="flex gap-2"><input type="hidden" name="kelompok_id" value={kid} />
             <button className="btn-utama !py-1.5" disabled={!adaBeda}>Isi fitrah sesuai saran</button>
+          </form>
+        </div>
+      )}
+
+      {bisaSerah && rows.length > 0 && sudah < rows.length && (
+        <div className="kartu nuansa-hijau flex flex-wrap items-center gap-3 text-sm">
+          <div className="flex-1 min-w-60">
+            <b>Penyerahan kolektif.</b> Catat fitrah sudah diserahkan ke <b>{rows.length - sudah} mustahiq</b> yang belum menerima
+            ({angka(rows.filter((r) => !r.diserahkan).reduce((a, r) => a + Number(r.bagian_fitrah_so), 0))} So&apos;) sekaligus.
+            {!pas && <span className="text-amber-700"> Bagian fitrah belum pas dengan hak, cek dulu sebelum menyerahkan.</span>}
+          </div>
+          <form action={serahkanKolektif} className="flex flex-wrap items-center gap-2"><input type="hidden" name="kelompok_id" value={kid} />
+            <input type="date" name="tanggal" defaultValue={hariIni()} className="input input-rapat !w-36" />
+            <button className="btn-utama !py-1.5">Serahkan ke semua ({rows.length - sudah})</button>
           </form>
         </div>
       )}
