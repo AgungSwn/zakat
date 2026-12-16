@@ -4,6 +4,8 @@ import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah } from "@/lib/data";
 import { angka, rupiah, hurufJudul, hitungUmur } from "@/lib/hitung";
+import { RekapMuzakiSedesa } from "@/components/RekapSedesa";
+import { modeRekapDesa } from "@/lib/rekapDesa";
 import { PilihKelompok, Peringatan, Status } from "@/components/ui";
 import { FormOtomatis } from "@/components/FormOtomatis";
 import { PilihBentuk } from "@/components/PilihBentuk";
@@ -197,7 +199,15 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const p = await periodeAktif();
   const { ks, dipilih, desas, desaDipilih } = await pilihKelompok(lingkupKelompok(u), sp.k, sp.d);
-  if (!dipilih) return <><PilihKelompok ks={ks} path="/muzaki" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
+  const R = modeRekapDesa(u, sp.k, desas, desaDipilih);
+  if (R.rekap) return (
+    <>
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Rekap Muzaki Sedesa · Desa {R.desaAktif!.nama} {p.tahun}</h1><Cetak /></div>
+      <PilihKelompok ks={ks} path="/muzaki" desas={R.pilDesa} desaDipilih={R.desaAktif} />
+      <RekapMuzakiSedesa p={p} desa={R.desaAktif!} ks={ks} />
+    </>
+  );
+  if (!dipilih) return <><PilihKelompok ks={ks} path="/muzaki" desas={R.pilDesa} desaDipilih={R.desaAktif} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
   const lk = await laporanKelompok(p.id, dipilih.id);
   const edit = bolehUbah(u, p, lk);
   const q = (sp.q ?? "").trim();
@@ -230,7 +240,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
         <h1 className="judul">Daftar Muzaki · {dipilih.nama} {p.tahun}</h1>
         <div className="flex flex-wrap items-center gap-2"><Status s={lk.status} /><Cetak /></div>
       </div>
-      <PilihKelompok ks={ks} dipilih={dipilih} path="/muzaki" desas={desas} desaDipilih={desaDipilih} />
+      <PilihKelompok ks={ks} dipilih={dipilih} path="/muzaki" desas={R.pilDesa} desaDipilih={R.desaAktif} />
       {sp.e === "nama" && <Peringatan jenis="merah">Nama wajib diisi.</Peringatan>}
       {!edit && <div className="print:hidden"><Peringatan>Data hanya bisa dilihat. {lk.status !== "draft" ? "Laporan kelompok sudah diajukan; minta admin desa mengembalikan ke draft jika perlu koreksi." : ""}</Peringatan></div>}
       {edit && (

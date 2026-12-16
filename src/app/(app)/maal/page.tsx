@@ -4,6 +4,7 @@ import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog, tingkatDesa 
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah, setoranDesa } from "@/lib/data";
 import { InputRibuan } from "@/components/InputRibuan";
 import { hitungMaal, persenDariPeriode, persenDesa, rupiah, pctLabel, hurufJudul, BAGIAN, LABEL_BAGIAN, type MaalRow } from "@/lib/hitung";
+import { modeRekapDesa } from "@/lib/rekapDesa";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
 
@@ -56,11 +57,7 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   const lingkup = lingkupKelompok(u);
   const { ks, dipilih: dk, desas, desaDipilih } = await pilihKelompok(lingkup, sp.k === "desa" || sp.k === "rekap" ? undefined : sp.k, sp.d);
   const daerah = u.peran === "admin_daerah";
-  const bolehRekap = tingkatDesa(u) || daerah;
-  // Pilihan desa: admin daerah memilih dari semua desa; admin/KI desa hanya desanya sendiri.
-  const desaSendiri = !daerah && tingkatDesa(u) && u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : undefined;
-  const pilDesa = desas ?? (desaSendiri ? [desaSendiri] : undefined);
-  const desaAktif = desaDipilih ?? desaSendiri;
+  const { bolehRekap, rekap, pilDesa, desaAktif } = modeRekapDesa(u, sp.k, desas, desaDipilih);
   const qDesa = daerah && desaDipilih ? `&d=${desaDipilih.id}` : "";
   const tombolLangsung = (aktif: boolean) => bolehRekap && (
     <div className="flex flex-wrap gap-2 print:hidden">
@@ -68,7 +65,7 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
     </div>
   );
   // Klik nama desa (tanpa pilih kelompok) = rekap sedesa; klik kelompok = data kelompok itu.
-  if (bolehRekap && (!sp.k || sp.k === "rekap") && desaAktif) {
+  if (rekap && desaAktif) {
     return <RekapSedesa p={p} desa={desaAktif} ks={ks} pilih={<div className="space-y-2"><PilihKelompok ks={ks} path="/maal" desas={pilDesa} desaDipilih={desaAktif} />{tombolLangsung(false)}</div>} />;
   }
   // "Langsung ke Desa": desa sendiri (admin/KI desa) atau desa yang dipilih (admin daerah)
