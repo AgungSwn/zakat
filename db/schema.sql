@@ -120,6 +120,20 @@ CREATE TABLE amil_desa (
   lunas        boolean NOT NULL DEFAULT false
 );
 
+-- Bagian amil per orang tingkat kelompok & daerah (lihat db/migrasi-2026-12-21.sql)
+CREATE TABLE amil_bagian (
+  id            serial PRIMARY KEY,
+  periode_id    int NOT NULL REFERENCES periode(id),
+  tingkat       text NOT NULL CHECK (tingkat IN ('kelompok','daerah')),
+  kelompok_id   int REFERENCES kelompok(id),
+  nama          text NOT NULL,
+  porsi         numeric(4,2) NOT NULL DEFAULT 1 CHECK (porsi > 0),
+  diserahkan_so numeric(6,2),
+  diserahkan_rp bigint,
+  lunas         boolean NOT NULL DEFAULT false,
+  CHECK ((tingkat = 'kelompok' AND kelompok_id IS NOT NULL) OR (tingkat = 'daerah' AND kelompok_id IS NULL))
+);
+
 CREATE TABLE pengguna (
   id            serial PRIMARY KEY,
   username      text UNIQUE NOT NULL,
