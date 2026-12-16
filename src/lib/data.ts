@@ -15,11 +15,31 @@ export async function ambilDesa(id: number): Promise<Desa | undefined> {
 }
 export type LapKel = PengaturanKelompok & Record<string, any> & { id: number; kelompok_id: number; status: string; uang_per_so: number | null };
 
+export const COOKIE_TAHUN = "tahun_lihat";
+
+/** Periode tahun terbaru (tahun berjalan), tanpa melihat pilihan tahun pengguna. */
+export async function periodeTerbaru(): Promise<Periode> {
+  return (await sql`SELECT * FROM periode ORDER BY tahun DESC LIMIT 1`)[0] as Periode;
+}
+
+export async function daftarTahun(): Promise<number[]> {
+  return ((await sql`SELECT tahun FROM periode ORDER BY tahun DESC`) as { tahun: number }[]).map((r) => Number(r.tahun));
+}
+
+/**
+ * Periode yang sedang dilihat: tahun pilihan pengguna (cookie) bila ada, selain itu tahun terbaru.
+ * Tahun lampau selalu hanya-baca (dikunci), apa pun isi kolom dikunci-nya.
+ */
 export async function periodeAktif(tahun?: number): Promise<Periode> {
-  const rows = tahun
-    ? await sql`SELECT * FROM periode WHERE tahun = ${tahun}`
-    : await sql`SELECT * FROM periode ORDER BY tahun DESC LIMIT 1`;
-  return rows[0] as Periode;
+  const terbaru = await periodeTerbaru();
+  if (tahun == null) {
+    const { cookies } = await import("next/headers");
+    const c = Number((await cookies()).get(COOKIE_TAHUN)?.value);
+    if (Number.isInteger(c) && c > 0) tahun = c;
+  }
+  if (tahun == null || tahun === Number(terbaru.tahun)) return { ...terbaru, lampau: false };
+  const p = (await sql`SELECT * FROM periode WHERE tahun = ${tahun}`)[0] as Periode | undefined;
+  return p ? { ...p, dikunci: true, lampau: true } : { ...terbaru, lampau: false };
 }
 
 export async function daftarKelompok(l: Lingkup): Promise<Kelompok[]> {

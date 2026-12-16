@@ -4,11 +4,26 @@ import { wajibLogin, hapusSesi } from "@/lib/auth";
 import { Nav, type ItemNav } from "@/components/Nav";
 import { sql } from "@/lib/db";
 import { catatAkses } from "@/lib/akses";
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { periodeAktif, daftarTahun, COOKIE_TAHUN } from "@/lib/data";
 
 async function keluar() {
   "use server";
   await hapusSesi();
   redirect("/login");
+}
+
+/** Pilih tahun yang dilihat. Tahun lampau hanya-baca; tahun terbaru menghapus pilihan. */
+async function pilihTahun(f: FormData) {
+  "use server";
+  await wajibLogin();
+  const t = Number(f.get("tahun"));
+  const ada = await daftarTahun();
+  const c = await cookies();
+  if (!ada.includes(t) || t === ada[0]) c.delete(COOKIE_TAHUN);
+  else c.set(COOKIE_TAHUN, String(t), { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 12 });
+  revalidatePath("/", "layout");
 }
 
 const NAMA_PERAN = { admin_daerah: "Admin Daerah", admin_desa: "Admin Desa", kelompok: "Pengurus Kelompok", imam: "Imam", operator: "Operator" } as const;
@@ -34,6 +49,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (daerah) items.push({ href: "/pengaturan", label: "Pengaturan", ikon: "gir" });
   const wilayah = u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah";
   const DAERAH = "Daerah Malang Kota";
+  const [p, tahuns] = operator ? [null, [] as number[]] : await Promise.all([periodeAktif(), daftarTahun()]);
+  const PilihTahun = ({ gelap }: { gelap?: boolean }) => tahuns.length > 1 && p ? (
+    <form action={pilihTahun} className="flex items-center gap-1 text-xs" aria-label="Pilih tahun">
+      {tahuns.map((t) => (
+        <button key={t} name="tahun" value={t} aria-pressed={t === Number(p.tahun)}
+          className={`rounded-full px-2.5 py-0.5 font-semibold ring-1 transition ${t === Number(p.tahun)
+            ? (gelap ? "bg-emas-300 text-hijau-900 ring-emas-300" : "bg-tosca-600 text-white ring-tosca-600")
+            : (gelap ? "text-white/80 ring-white/30 hover:bg-white/10" : "text-tosca-700 ring-tosca-200 hover:bg-tosca-50")}`}>{t}</button>
+      ))}
+    </form>
+  ) : null;
   const kel = u.kelompok_id ? (await sql`SELECT nama FROM kelompok WHERE id = ${u.kelompok_id}`)[0]?.nama : null;
   return (
     <div className="md:flex min-h-screen">
@@ -49,14 +75,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex-1 min-w-0">
         <header className="sticky top-0 z-10 max-md:latar-hijau md:bg-white/70 backdrop-blur border-b border-tosca-100 max-md:border-emas-400/40 px-4 md:px-8 py-3 flex items-center justify-between">
           <div className="md:hidden flex items-center gap-2 font-semibold text-white"><img src="/logo.png" alt="" className="h-8 w-8" /><span className="leading-tight min-w-0"><span className="block tracking-wide">AMIL ZAKAT</span><span className="block text-[11px] font-normal text-emas-300 truncate">{u.nama_desa ? `${DAERAH} · ${u.nama_desa}` : DAERAH}</span></span></div>
-          <div className="hidden md:block text-sm text-slate-500">{NAMA_PERAN[u.peran]}{kel ? ` · ${kel}` : ""} · {wilayah}</div>
+          <div className="hidden md:flex items-center gap-3 text-sm text-slate-500"><span>{NAMA_PERAN[u.peran]}{kel ? ` · ${kel}` : ""} · {wilayah}</span><PilihTahun /></div>
           <form action={keluar} className="flex items-center gap-3">
             <a href="/sandi" className="md:hidden text-xs text-white/80 underline underline-offset-2">Sandi</a>
             <span className="text-sm text-slate-600 hidden md:inline">{u.nama}</span>
             <button className="btn-garis !py-1 !px-3 max-md:!border-white/40 max-md:!text-white">Keluar</button>
           </form>
         </header>
-        <main className="p-4 md:p-8 pb-24 md:pb-8 space-y-4 max-w-6xl">{children}{!operator && <PantauSetoran />}</main>
+        {tahuns.length > 1 && <div className="md:hidden latar-hijau px-4 pb-2 -mt-px flex justify-end"><PilihTahun gelap /></div>}
+        <main className="p-4 md:p-8 pb-24 md:pb-8 space-y-4 max-w-6xl">
+          {p?.lampau && (
+            <form action={pilihTahun} className="kartu nuansa-ungu flex flex-wrap items-center gap-3 text-sm">
+              <div className="flex-1 min-w-56">Sedang melihat data <b>tahun {p.tahun}</b>. Data tahun lampau hanya bisa dilihat dan dicetak, tidak bisa diubah.</div>
+              <button name="tahun" value={tahuns[0]} className="btn-utama !py-1.5">Kembali ke tahun {tahuns[0]}</button>
+            </form>
+          )}
+          {children}{!operator && <PantauSetoran />}</main>
       </div>
       <Nav items={items} jenis="bawah" />
     </div>
