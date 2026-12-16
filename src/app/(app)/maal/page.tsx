@@ -59,13 +59,13 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   const qDesa = daerah && desaDipilih ? `&d=${desaDipilih.id}` : "";
   const tombolDesa = (aktif: "desa" | "rekap" | null) => bolehRekap && (
     <>
+      <a href={`/maal?k=rekap${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif === "rekap" ? "bg-violet-600 text-white border-violet-600 shadow-md" : "bg-violet-50 border-violet-200 text-violet-800 hover:bg-violet-100"}`}>📊 Rekap Sedesa</a>
       <a href={`/maal?k=desa${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif === "desa" ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>
-      <a href={`/maal?k=rekap${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif === "rekap" ? "bg-violet-600 text-white border-violet-600 shadow-md" : "bg-violet-50 border-violet-200 text-violet-800 hover:bg-violet-100"}`}>Rekap Sedesa</a>
     </>
   );
   if (sp.k === "rekap" && bolehRekap) {
     const desaR = daerah ? desaDipilih : u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : undefined;
-    if (desaR) return <RekapSedesa p={p} desa={desaR} ks={ks} pilih={<div className="flex gap-2 overflow-x-auto"><PilihKelompok ks={ks} path="/maal" desas={desas} desaDipilih={desaDipilih} />{tombolDesa("rekap")}</div>} />;
+    if (desaR) return <RekapSedesa p={p} desa={desaR} ks={ks} pilih={<div className="space-y-2"><PilihKelompok ks={ks} path="/maal" desas={desas} desaDipilih={desaDipilih} /><div className="flex flex-wrap gap-2">{tombolDesa("rekap")}</div></div>} />;
   }
   // "Langsung ke Desa": desa sendiri (admin/KI desa) atau desa yang dipilih (admin daerah)
   const desaLangsung = sp.k === "desa" ? (daerah ? desaDipilih ?? null : tingkatDesa(u) && u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : null) : null;
@@ -87,9 +87,9 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   return (
     <>
       <h1 className="judul">Zakat Maal, Tijaroh, Zuru' & Ternak · {desa ? `Langsung ke Desa ${desaLangsung!.nama}` : dipilih!.nama}</h1>
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="space-y-2">
         <PilihKelompok ks={ks} dipilih={dipilih} path="/maal" desas={desas} desaDipilih={desaDipilih} />
-        {tombolDesa(desa ? "desa" : null)}
+        {bolehRekap && <div className="flex flex-wrap gap-2">{tombolDesa(desa ? "desa" : null)}</div>}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat aksen="emas" label="Harga emas / gram" nilai={rupiah(Number(p.harga_emas_per_gram))} />
