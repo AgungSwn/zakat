@@ -235,3 +235,9 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-mode="hp"] main .kol-bagian, html[data-cetak-mode="hp"] main .sembunyi-hp { display: none !important; }
   html[data-cetak-mode="hp"] main .hp-saja { display: block !important; }
 }
+
+/* Tulisan timbul (3D) di sidebar: judul berlapis, menu bayangan halus agar tetap terbaca. */
+.teks-3d { text-shadow: 0 1px 0 rgb(0 0 0 / .55), 0 2px 4px rgb(0 0 0 / .35); }
+.judul-3d {
+  text-shadow: 0 1px 0 #f0d27a, 0 2px 0 #e0b53a, 0 3px 0 #c9971a, 0 4px 0 #a87a0c, 0 5px 1px rgb(0 0 0 / .35), 0 7px 10px rgb(0 0 0 / .5);
+}

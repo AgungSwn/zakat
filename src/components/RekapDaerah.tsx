@@ -38,10 +38,11 @@ export async function RekapDaerah({ p, ringkas = false }: { p: Periode; ringkas?
               {b.kosong ? (
                 <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-500 text-center">Belum ada data</div>
               ) : (
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="mt-3 grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-xl bg-tosca-50 p-2"><div className="text-[11px] text-slate-500">Muzaki</div><div className="font-semibold tabular-nums">{angka(b.muzaki)}</div></div>
                   <div className="rounded-xl bg-tosca-50 p-2"><div className="text-[11px] text-slate-500">Fitrah</div><div className="font-semibold tabular-nums">{angka(b.so)} So&apos;</div></div>
-                  <div className="rounded-xl bg-emas-300/20 p-2"><div className="text-[11px] text-slate-500">Setor</div><div className="font-semibold tabular-nums text-sm">{rupiah(b.setor)}</div></div>
+                  <div className="rounded-xl bg-sky-50 p-2"><div className="text-[11px] text-slate-500">Zakat maal</div><div className="font-semibold tabular-nums text-sm">{rupiah(b.maal)}</div></div>
+                  <div className="rounded-xl bg-emas-300/20 p-2"><div className="text-[11px] text-slate-500">Setor ke daerah</div><div className="font-semibold tabular-nums text-sm">{rupiah(b.setor)}</div></div>
                 </div>
               )}
             </Link>
