@@ -6,7 +6,7 @@ import { Stat, Status, statusLk, Peringatan } from "@/components/ui";
 
 type K = { id: number; nama: string };
 const Nama = ({ path, k }: { path: string; k: K }) => <Link href={`${path}?k=${k.id}`} className="font-medium text-tosca-800 hover:underline">{k.nama}</Link>;
-const Petunjuk = () => <p className="text-xs text-slate-500 px-1">Klik nama kelompok untuk melihat datanya.</p>;
+const Petunjuk = () => <p className="text-xs text-slate-500 px-1 print:hidden">Klik nama kelompok untuk melihat datanya.</p>;
 
 /** Rekap muzaki sedesa: per kelompok, hanya titip + ikror yang dihitung zakatnya. */
 export async function RekapMuzakiSedesa({ p, desa, ks }: { p: Periode; desa: K; ks: K[] }) {
@@ -116,7 +116,7 @@ export async function RekapLaporanSedesa({ p, desa }: { p: Periode; desa: K }) {
         </table>
       </div>
       <Petunjuk />
-      <Link href={`/desa?d=${desa.id}`} className="btn-garis inline-block">Buka Laporan Desa lengkap</Link>
+      <Link href={`/desa?d=${desa.id}`} className="btn-garis inline-block print:hidden">Buka Laporan Desa lengkap</Link>
     </>
   );
 }

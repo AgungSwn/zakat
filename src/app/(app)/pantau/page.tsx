@@ -2,6 +2,7 @@ import { wajibLogin } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { ringkasPerangkat } from "@/lib/akses";
 import { Stat } from "@/components/ui";
+import { Cetak } from "@/components/Cetak";
 
 const JENIS: Record<string, { teks: string; warna: string }> = {
   buka_login: { teks: "Buka tautan", warna: "bg-slate-100 text-slate-700" },
@@ -35,7 +36,7 @@ export default async function PantauAkses({ searchParams }: { searchParams: Prom
     ORDER BY a.waktu DESC LIMIT 300`) as Baris[];
   return (
     <>
-      <div><h1 className="judul">Pantau Akses Aplikasi</h1>
+      <div><div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Pantau Akses Aplikasi</h1><Cetak /></div>
         <p className="text-sm text-slate-500">Siapa membuka aplikasi, kapan, dan dari mana. Lokasi adalah perkiraan kota dari jaringan internet, bukan GPS.</p></div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat aksen="tosca" label="Buka tautan (24 jam)" nilai={ringkas.buka} />
@@ -52,10 +53,11 @@ export default async function PantauAkses({ searchParams }: { searchParams: Prom
         )}
       </section>
       <section className="kartu space-y-3">
-        <div className="flex flex-wrap gap-2 text-sm">
+        <div className="flex flex-wrap gap-2 text-sm print:hidden">
           <a href="/pantau" className={`rounded-full px-3 py-1 border ${!jenis ? "bg-hijau-700 text-white border-hijau-700" : "bg-white border-tosca-200 text-tosca-800"}`}>Semua</a>
           {Object.entries(JENIS).map(([k, v]) => <a key={k} href={`/pantau?j=${k}`} className={`rounded-full px-3 py-1 border ${jenis === k ? "bg-hijau-700 text-white border-hijau-700" : "bg-white border-tosca-200 text-tosca-800"}`}>{v.teks}</a>)}
         </div>
+        {jenis && <p className="hidden print:block text-sm">Kejadian: {JENIS[jenis]?.teks ?? jenis}</p>}
         <div className="overflow-x-auto"><table className="tabel tabel-ringkas">
           <thead><tr><th>Waktu (WIB)</th><th>Kejadian</th><th>Akun</th><th>Lokasi</th><th>Perangkat</th><th>IP</th></tr></thead>
           <tbody>

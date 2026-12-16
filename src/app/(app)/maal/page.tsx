@@ -6,6 +6,7 @@ import { InputRibuan } from "@/components/InputRibuan";
 import { hitungMaal, persenDariPeriode, persenDesa, rupiah, pctLabel, hurufJudul, BAGIAN, LABEL_BAGIAN, type MaalRow } from "@/lib/hitung";
 import { modeRekapDesa } from "@/lib/rekapDesa";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
+import { Cetak } from "@/components/Cetak";
 
 const JENIS = [["maal", "Maal"], ["tijaroh", "Tijaroh (dagang)"], ["zuru", "Zuru' (pertanian)"], ["ternak", "Ternak"]];
 
@@ -59,7 +60,7 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   const { bolehRekap, rekap, pilDesa, desaAktif } = modeRekapDesa(u, sp.k, desas, desaDipilih);
   const qDesa = daerah && desaDipilih ? `&d=${desaDipilih.id}` : "";
   const tombolLangsung = (aktif: boolean) => bolehRekap && (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 print:hidden">
       <a href={`/maal?k=desa${qDesa}`} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm border ${aktif ? "bg-tosca-500 text-white border-tosca-500" : "bg-white border-tosca-200 text-tosca-800"}`}>Langsung ke Desa</a>
     </div>
   );
@@ -86,8 +87,8 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   const bagian = BAGIAN.filter((b) => pct[b] > 0);
   return (
     <>
-      <h1 className="judul">Zakat Maal, Tijaroh, Zuru' & Ternak · {desa ? `Langsung ke Desa ${desaLangsung!.nama}` : dipilih!.nama}</h1>
-      <div className="space-y-2">
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Zakat Maal, Tijaroh, Zuru' & Ternak · {desa ? `Langsung ke Desa ${desaLangsung!.nama}` : dipilih!.nama}</h1><Cetak /></div>
+      <div className="space-y-2 print:hidden">
         <PilihKelompok ks={ks} dipilih={dipilih} path="/maal" desas={pilDesa} desaDipilih={desaAktif} />
         {tombolLangsung(desa)}
       </div>
@@ -97,10 +98,10 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
         <Stat aksen="ungu" label={`Zakat 2,5% atas nisab`} nilai={rupiah(nisab * Number(p.kadar_maal))} />
         <Stat aksen="hijau" label="Total maal" nilai={rupiah(h.total)} />
       </div>
-      {sudahSetor && u.peran === "admin_desa" && <Peringatan>Desa sudah setor ke daerah, data maal langsung desa tidak bisa diubah lagi.</Peringatan>}
-      {!edit && !sudahSetor && <Peringatan>Data hanya bisa dilihat{p.dikunci ? " (periode dikunci)" : ". Input zakat maal dilakukan oleh pengurus kelompok, admin desa, atau admin daerah selama laporan masih draft"}.</Peringatan>}
+      {sudahSetor && u.peran === "admin_desa" && <div className="print:hidden"><Peringatan>Desa sudah setor ke daerah, data maal langsung desa tidak bisa diubah lagi.</Peringatan></div>}
+      {!edit && !sudahSetor && <div className="print:hidden"><Peringatan>Data hanya bisa dilihat{p.dikunci ? " (periode dikunci)" : ". Input zakat maal dilakukan oleh pengurus kelompok, admin desa, atau admin daerah selama laporan masih draft"}.</Peringatan></div>}
       {edit && (
-        <form action={tambah} className="kartu baris-isian">
+        <form action={tambah} className="kartu baris-isian print:hidden">
           <div className="w-full text-sm font-medium text-tosca-800">+ Tambah zakat maal</div>
           {kid && <input type="hidden" name="kelompok_id" value={kid} />}
           {!kid && <input type="hidden" name="desa_id" value={desaLangsung!.id} />}
@@ -113,20 +114,21 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
       )}
       <div className="kartu !p-0 overflow-x-auto">
         <table className="tabel tabel-ringkas tabel-angka">
-          <thead><tr><th>No</th><th>Nama</th><th>Jenis</th><th className="num">Jumlah (Rp)</th>{bagian.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}<span className="block font-normal normal-case text-slate-500">{pctLabel(pct[b])}</span></th>)}{edit && <th></th>}</tr></thead>
+          <thead><tr><th>No</th><th>Nama</th><th>Jenis</th><th className="num">Jumlah (Rp)</th>{bagian.map((b) => <th key={b} className="num kol-bagian">{LABEL_BAGIAN[b]}<span className="block font-normal normal-case text-slate-500">{pctLabel(pct[b])}</span></th>)}{edit && <th className="print:hidden"></th>}</tr></thead>
           <tbody>
             {h.baris.map((r, i) => (
               <tr key={r.id}>
                 <td className="text-slate-500">{i + 1}</td><td className="font-medium">{r.nama_muzaki}</td><td className="capitalize">{r.jenis}</td><td className="num font-semibold">{rupiah(r.jumlah)}</td>
-                {bagian.map((b) => <td key={b} className="num">{r.bagian[b] ? rupiah(r.bagian[b]) : "-"}</td>)}
-                {edit && <td><form action={hapus}>{kid && <input type="hidden" name="kelompok_id" value={kid} />}{!kid && <input type="hidden" name="desa_id" value={desaLangsung!.id} />}<input type="hidden" name="id" value={r.id} /><button className="text-rose-600 text-xs">Hapus</button></form></td>}
+                {bagian.map((b) => <td key={b} className="num kol-bagian">{r.bagian[b] ? rupiah(r.bagian[b]) : "-"}</td>)}
+                {edit && <td className="print:hidden"><form action={hapus}>{kid && <input type="hidden" name="kelompok_id" value={kid} />}{!kid && <input type="hidden" name="desa_id" value={desaLangsung!.id} />}<input type="hidden" name="id" value={r.id} /><button className="text-rose-600 text-xs">Hapus</button></form></td>}
               </tr>
             ))}
-            <tr className="font-semibold bg-tosca-50"><td colSpan={3}>Jumlah</td><td className="num">{rupiah(h.total)}</td>{bagian.map((b) => <td key={b} className="num">{rupiah(h.sum[b])}</td>)}{edit && <td></td>}</tr>
+            <tr className="font-semibold bg-tosca-50"><td colSpan={3}>Jumlah</td><td className="num">{rupiah(h.total)}</td>{bagian.map((b) => <td key={b} className="num kol-bagian">{rupiah(h.sum[b])}</td>)}{edit && <td className="print:hidden"></td>}</tr>
           </tbody>
         </table>
         {rows.length === 0 && <p className="p-6 text-center text-slate-500 text-sm">Belum ada zakat maal.</p>}
       </div>
+      <TabelPembagian baris={bagian.map((b) => ({ label: LABEL_BAGIAN[b], persen: pctLabel(pct[b]), rp: h.sum[b] }))} total={h.total} />
       {desa && <Peringatan jenis="hijau">Zakat maal yang diterima langsung desa dibagi tanpa amil kelompok: {BAGIAN.filter((b) => pct[b] > 0).map((b) => `${LABEL_BAGIAN[b]} ${pctLabel(pct[b])}`).join(", ")}.</Peringatan>}
     </>
   );
@@ -146,10 +148,10 @@ async function RekapSedesa({ p, desa, ks, pilih }: { p: Awaited<ReturnType<typeo
   const jumlahMuzaki = grup.reduce((a, g) => a + g.h.baris.length, 0);
   const sum = (b: (typeof BAGIAN)[number]) => grup.reduce((a, g) => a + g.h.sum[b], 0);
   const detail = grup.flatMap((g) => g.h.baris.map((r) => ({ ...r, grup: g.nama, desa: g.desa })));
-  const kepala = bagian.map((b) => <th key={b} className="num">{LABEL_BAGIAN[b]}</th>);
+  const kepala = bagian.map((b) => <th key={b} className="num kol-bagian">{LABEL_BAGIAN[b]}</th>);
   return (
     <>
-      <h1 className="judul">Rekap Zakat Maal Sedesa · Desa {desa.nama}</h1>
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Rekap Zakat Maal Sedesa · Desa {desa.nama}</h1><Cetak /></div>
       {pilih}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat aksen="hijau" label="Total maal sedesa" nilai={rupiah(total)} />
@@ -164,13 +166,14 @@ async function RekapSedesa({ p, desa, ks, pilih }: { p: Awaited<ReturnType<typeo
             {grup.map((g, i) => (
               <tr key={g.nama} className={g.desa ? "bg-tosca-50/50" : ""}>
                 <td className="text-slate-500">{i + 1}</td><td className="font-medium">{g.nama}</td><td className="num">{g.h.baris.length}</td><td className="num font-semibold">{rupiah(g.h.total)}</td>
-                {bagian.map((b) => <td key={b} className="num">{g.h.sum[b] ? rupiah(g.h.sum[b]) : "-"}</td>)}
+                {bagian.map((b) => <td key={b} className="num kol-bagian">{g.h.sum[b] ? rupiah(g.h.sum[b]) : "-"}</td>)}
               </tr>
             ))}
-            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah sedesa</td><td className="num">{jumlahMuzaki}</td><td className="num">{rupiah(total)}</td>{bagian.map((b) => <td key={b} className="num">{rupiah(sum(b))}</td>)}</tr>
+            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah sedesa</td><td className="num">{jumlahMuzaki}</td><td className="num">{rupiah(total)}</td>{bagian.map((b) => <td key={b} className="num kol-bagian">{rupiah(sum(b))}</td>)}</tr>
           </tbody>
         </table>
       </div>
+      <TabelPembagian baris={bagian.map((b) => ({ label: LABEL_BAGIAN[b], rp: sum(b) }))} total={total} />
       <h2 className="font-semibold text-tosca-800">Daftar zakat maal sedesa</h2>
       <div className="kartu !p-0 overflow-x-auto">
         <table className="tabel tabel-ringkas tabel-angka">
@@ -179,15 +182,30 @@ async function RekapSedesa({ p, desa, ks, pilih }: { p: Awaited<ReturnType<typeo
             {detail.map((r, i) => (
               <tr key={r.id}>
                 <td className="text-slate-500">{i + 1}</td><td className="font-medium">{r.nama_muzaki}</td><td className={r.desa ? "text-tosca-700" : ""}>{r.grup}</td><td className="capitalize">{r.jenis}</td><td className="num font-semibold">{rupiah(r.jumlah)}</td>
-                {bagian.map((b) => <td key={b} className="num">{r.bagian[b] ? rupiah(r.bagian[b]) : "-"}</td>)}
+                {bagian.map((b) => <td key={b} className="num kol-bagian">{r.bagian[b] ? rupiah(r.bagian[b]) : "-"}</td>)}
               </tr>
             ))}
-            <tr className="font-semibold bg-tosca-50"><td colSpan={4}>Jumlah</td><td className="num">{rupiah(total)}</td>{bagian.map((b) => <td key={b} className="num">{rupiah(sum(b))}</td>)}</tr>
+            <tr className="font-semibold bg-tosca-50"><td colSpan={4}>Jumlah</td><td className="num">{rupiah(total)}</td>{bagian.map((b) => <td key={b} className="num kol-bagian">{rupiah(sum(b))}</td>)}</tr>
           </tbody>
         </table>
         {detail.length === 0 && <p className="p-6 text-center text-slate-500 text-sm">Belum ada zakat maal di desa ini.</p>}
       </div>
       <Peringatan jenis="hijau">Maal kelompok dibagi {bagian.filter((b) => pctK[b] > 0).map((b) => `${LABEL_BAGIAN[b]} ${pctLabel(pctK[b])}`).join(", ")}. Maal langsung ke desa dibagi tanpa amil kelompok: {bagian.filter((b) => pctD[b] > 0).map((b) => `${LABEL_BAGIAN[b]} ${pctLabel(pctD[b])}`).join(", ")}.</Peringatan>
     </>
+  );
+}
+
+/** Khusus PDF HP: pembagian zakat maal per bagian sebagai tabel tegak (pengganti kolom bagian yang disembunyikan). */
+function TabelPembagian({ baris, total }: { baris: { label: string; persen?: string; rp: number }[]; total: number }) {
+  return (
+    <div className="hp-saja kartu !p-0">
+      <table className="tabel tabel-ringkas tabel-angka">
+        <thead><tr><th>Pembagian</th>{baris.some((b) => b.persen) && <th className="num">%</th>}<th className="num">Jumlah (Rp)</th></tr></thead>
+        <tbody>
+          {baris.map((b) => <tr key={b.label}><td>{b.label}</td>{b.persen && <td className="num">{b.persen}</td>}<td className="num">{rupiah(b.rp)}</td></tr>)}
+          <tr className="font-semibold"><td colSpan={baris.some((b) => b.persen) ? 2 : 1}>Jumlah</td><td className="num">{rupiah(total)}</td></tr>
+        </tbody>
+      </table>
+    </div>
   );
 }

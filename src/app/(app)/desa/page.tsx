@@ -107,14 +107,14 @@ export default async function LaporanDesa({ searchParams }: { searchParams: Prom
       <section className="kartu space-y-2">
         <h2 className="font-semibold text-tosca-800">Zakat Fitrah per Kelompok</h2>
         <div className="overflow-x-auto"><table className="tabel">
-          <thead><tr><th>Kelompok</th><th>Status</th><th className="num">Jumlah</th><th className="num">JM</th><th className="num">SP</th><th className="num">SB Daerah</th><th className="num">Rp</th><th className="num">Mustahiq</th><th className="num">Amil Kel</th><th className="num">Amil Desa</th><th className="num">Rp</th><th className="num">Amil Daerah</th><th className="num">Rp</th></tr></thead>
+          <thead><tr><th>Kelompok</th><th className="sembunyi-hp">Status</th><th className="num">Jumlah</th><th className="num sembunyi-hp">JM</th><th className="num sembunyi-hp">SP</th><th className="num">SB Daerah</th><th className="num">Rp</th><th className="num">Mustahiq</th><th className="num">Amil Kel</th><th className="num">Amil Desa</th><th className="num">Rp</th><th className="num">Amil Daerah</th><th className="num">Rp</th></tr></thead>
           <tbody>
             {D.kel.map(({ k, lk, fitrah: F }) => (
-              <tr key={k.id}><td>{k.nama}</td><td><Status s={statusLk(lk)} /></td><td className="num">{angka(F.total)}</td><td className="num">{F.jamaah}</td><td className="num">{F.simpatisan}</td>
+              <tr key={k.id}><td>{k.nama}</td><td className="sembunyi-hp"><Status s={statusLk(lk)} /></td><td className="num">{angka(F.total)}</td><td className="num sembunyi-hp">{F.jamaah}</td><td className="num sembunyi-hp">{F.simpatisan}</td>
                 <td className="num">{F.konversi.sb}</td><td className="num">{rupiah(F.rp.sb)}</td><td className="num">{F.konversi.mustahiq}</td><td className="num">{F.konversi.amilKel}</td>
                 <td className="num">{F.konversi.amilDesa}</td><td className="num">{rupiah(F.rp.amilDesa)}</td><td className="num">{F.konversi.amilDaerah}</td><td className="num">{rupiah(F.rp.amilDaerah)}</td></tr>
             ))}
-            <tr className="font-semibold bg-tosca-50"><td colSpan={2}>Jumlah</td><td className="num">{angka(D.fitrah.total)}</td><td className="num">{angka(D.fitrah.jm)}</td><td className="num">{angka(D.fitrah.sp)}</td>
+            <tr className="font-semibold bg-tosca-50"><td>Jumlah</td><td className="sembunyi-hp"></td><td className="num">{angka(D.fitrah.total)}</td><td className="num sembunyi-hp">{angka(D.fitrah.jm)}</td><td className="num sembunyi-hp">{angka(D.fitrah.sp)}</td>
               <td className="num">{D.fitrah.sbSo}</td><td className="num">{rupiah(D.fitrah.sbRp)}</td><td className="num">{D.fitrah.mustahiqSo}</td><td className="num">{D.fitrah.amilKelSo}</td>
               <td className="num">{D.fitrah.amilDesaSo}</td><td className="num">{rupiah(D.fitrah.amilDesaRp)}</td><td className="num">{D.fitrah.amilDaerahSo}</td><td className="num">{rupiah(D.fitrah.amilDaerahRp)}</td></tr>
           </tbody>

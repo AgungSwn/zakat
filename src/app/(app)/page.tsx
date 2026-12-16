@@ -4,6 +4,7 @@ import { periodeAktif, daftarKelompok, ringkasanKelompok, setoranDesa } from "@/
 import { rupiah, angka, waktu } from "@/lib/hitung";
 import { Status, Stat, Peringatan, statusLk } from "@/components/ui";
 import { RekapDaerah } from "@/components/RekapDaerah";
+import { Cetak } from "@/components/Cetak";
 
 const WARNA_BERAS = "#0f8a63";
 const WARNA_UANG = "#d4a017";
@@ -15,7 +16,8 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
   if (u.peran === "admin_daerah") return (
     <>
       {e === "akses" && <Peringatan jenis="merah">Anda tidak punya akses ke halaman itu.</Peringatan>}
-      <section className="relative overflow-hidden rounded-3xl latar-hijau text-white p-5 md:p-8 shadow-xl shadow-hijau-900/20">
+      <div className="flex justify-end"><Cetak /></div>
+      <section className="warna-cetak relative overflow-hidden rounded-3xl latar-hijau text-white p-5 md:p-8 shadow-xl shadow-hijau-900/20">
         <div className="absolute inset-0 pola-gelap" />
         <div className="relative flex items-center gap-4 md:gap-6">
           <img src="/logo.png" alt="" className="h-16 w-16 md:h-24 md:w-24 drop-shadow-xl" />
@@ -44,8 +46,9 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
   return (
     <>
       {e === "akses" && <Peringatan jenis="merah">Anda tidak punya akses ke halaman itu.</Peringatan>}
+      <div className="flex justify-end"><Cetak /></div>
 
-      <section className="relative overflow-hidden rounded-3xl latar-hijau text-white p-5 md:p-8 shadow-xl shadow-hijau-900/20">
+      <section className="warna-cetak relative overflow-hidden rounded-3xl latar-hijau text-white p-5 md:p-8 shadow-xl shadow-hijau-900/20">
         <div className="absolute inset-0 pola-gelap" />
         <div className="absolute -right-16 -bottom-24 h-72 w-72 rounded-full bg-emas-400/10 blur-2xl" />
         <div className="relative flex items-center gap-4 md:gap-6">
@@ -74,7 +77,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
       </div>
 
       {data.length > 1 && (
-        <section className="kartu space-y-4">
+        <section className="kartu warna-cetak space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-hijau-900">Zakat fitrah per kelompok (So&apos;)</h2>
             <div className="flex gap-4 text-xs text-slate-600">

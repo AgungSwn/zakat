@@ -87,7 +87,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
   const R = modeRekapDesa(u, sp.k, desas, desaDipilih);
   if (R.rekap) return (
     <>
-      <h1 className="judul">Rekap Laporan Kelompok Sedesa · Desa {R.desaAktif!.nama} {p.tahun}</h1>
+      <div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Rekap Laporan Kelompok Sedesa · Desa {R.desaAktif!.nama} {p.tahun}</h1><Cetak /></div>
       <PilihKelompok ks={ks} path="/laporan" desas={R.pilDesa} desaDipilih={R.desaAktif} />
       <RekapLaporanSedesa p={p} desa={R.desaAktif!} />
     </>
