@@ -215,3 +215,23 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   html[data-cetak-bagian] .warna-cetak.rounded-3xl { box-shadow: none !important; }
   html[data-cetak-mode="hp"] .warna-cetak.rounded-3xl { padding: 10px !important; border-radius: 12px !important; }
 }
+
+/* print:hidden selalu menang atas gaya komponen (mis. .baris-isian yang memberi display flex) */
+@media print { [class~="print:hidden"] { display: none !important; } }
+
+/* Tabel di PDF (A4 & HP) muat selebar kertas: kolom teks boleh turun baris, angka tetap sebaris */
+@media print {
+  html[data-cetak-bagian] main .tabel-ringkas { width: 100% !important; min-width: 0 !important; }
+  html[data-cetak-bagian] main .tabel-ringkas th, html[data-cetak-bagian] main .tabel-ringkas td:not(.num) { white-space: normal !important; }
+  html[data-cetak-bagian] main .tabel-angka td.num, html[data-cetak-bagian] main .tabel-angka th.num { min-width: 0 !important; }
+  html[data-cetak-mode="a4"] main .tabel-ringkas th, html[data-cetak-mode="a4"] main .tabel-ringkas td { font-size: 10.5px !important; }
+  /* label kecil (text-[11px]) jangan lebih besar dari angkanya di PDF HP */
+  html[data-cetak-mode="hp"] main .text-\[11px\] { font-size: 7px !important; }
+}
+
+/* PDF HP: kolom rincian bagian (Sabilillah, Mustahiq, Amil…) disembunyikan; gantinya tabel pembagian ringkas */
+.hp-saja { display: none; }
+@media print {
+  html[data-cetak-mode="hp"] main .kol-bagian, html[data-cetak-mode="hp"] main .sembunyi-hp { display: none !important; }
+  html[data-cetak-mode="hp"] main .hp-saja { display: block !important; }
+}

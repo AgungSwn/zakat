@@ -88,12 +88,13 @@ export default async function DistribusiMaal({ searchParams }: { searchParams: P
       </div>
       {!pas && <Peringatan>Jumlah bagian maal mustahiq ({rupiah(dibagi)}) belum sama dengan hak mustahiq maal se-daerah ({rupiah(hak)}).</Peringatan>}
       {edit && semua.length > 0 && (
-        <div className="kartu nuansa-biru flex flex-wrap items-center gap-3 text-sm">
+        <div className="kartu nuansa-biru flex flex-wrap items-center gap-3 text-sm print:hidden">
           <div className="flex-1 min-w-60"><b>Saran pembagian adil berdasarkan tanggungan</b> untuk semua mustahiq se-daerah: ringan 1 bagian, sedang 2 bagian, berat 3 bagian, dibulatkan ke Rp 1.000. Angka per orang tetap bisa diubah.</div>
           <form action={isiSaran}><button className="btn-utama !py-1.5" disabled={!beda}>Isi semua sesuai saran</button></form>
         </div>
       )}
-      <div className="flex flex-wrap gap-1.5 text-xs">
+      {desa && <p className="hidden print:block text-sm">Desa {desa.nama}</p>}
+      <div className="flex flex-wrap gap-1.5 text-xs print:hidden">
         <a href="/distribusi" className={`lencana ring-1 ${!desa ? "bg-tosca-100 text-tosca-800 ring-tosca-300" : "bg-white text-slate-500 ring-slate-200"}`}>Semua desa</a>
         {desas.map((x) => <a key={x.id} href={`/distribusi?d=${x.id}`} className={`lencana ring-1 ${desa?.id === x.id ? "bg-tosca-100 text-tosca-800 ring-tosca-300" : "bg-white text-slate-500 ring-slate-200"}`}>{x.nama} · {semua.filter((m) => m.desa_id === x.id).length}</a>)}
       </div>
@@ -110,9 +111,9 @@ export default async function DistribusiMaal({ searchParams }: { searchParams: P
                   <td className="text-slate-600">{m.desa}</td><td className="text-slate-600">{m.kelompok}</td>
                   <td><span className={`lencana ${WARNA_KAT[m.kategori]}`}>{m.kategori} · {KAT[m.kategori]}</span></td>
                   <td className="num">{edit && !m.maal_diserahkan_pada
-                    ? <form action={simpanMaal} className="inline-flex items-center gap-1"><input type="hidden" name="id" value={m.id} />
+                    ? <><span className="hidden print:inline">{rupiah(Number(m.bagian_maal_rp))}</span><form action={simpanMaal} className="inline-flex items-center gap-1 print:hidden"><input type="hidden" name="id" value={m.id} />
                         <InputRibuan name="rp" awal={Number(m.bagian_maal_rp)} className="input input-rapat !w-28 text-right" />
-                        <button className="btn-garis !py-1 !px-2 text-xs">Simpan</button></form>
+                        <button className="btn-garis !py-1 !px-2 text-xs">Simpan</button></form></>
                     : rupiah(Number(m.bagian_maal_rp))}
                     <div className={`text-[11px] mt-0.5 print:hidden ${sama ? "text-hijau-700" : "text-amber-700"}`}>{sama ? "✓ sesuai saran" : `saran ${titik(s)}`}</div></td>
                   <td className="whitespace-nowrap">
@@ -121,9 +122,9 @@ export default async function DistribusiMaal({ searchParams }: { searchParams: P
                           <span className="lencana bg-hijau-800 text-emas-300">✓ {tgl(m.maal_diserahkan_pada)}</span>
                           {edit && <button name="aksi" value="batal" className="text-xs text-slate-500 underline">batal</button>}</form>
                       : edit
-                        ? <form action={serahkan} className="flex items-center gap-1"><input type="hidden" name="id" value={m.id} />
+                        ? <><span className="hidden print:inline lencana bg-slate-100 text-slate-500">Belum</span><form action={serahkan} className="flex items-center gap-1 print:hidden"><input type="hidden" name="id" value={m.id} />
                             <input type="date" name="tanggal" defaultValue={hariIni()} className="input input-rapat !w-36" />
-                            <button name="aksi" value="serahkan" className="btn-utama !py-1 !px-3" disabled={!Number(m.bagian_maal_rp)}>Diserahkan</button></form>
+                            <button name="aksi" value="serahkan" className="btn-utama !py-1 !px-3" disabled={!Number(m.bagian_maal_rp)}>Diserahkan</button></form></>
                         : <span className="lencana bg-slate-100 text-slate-500">Belum</span>}
                   </td>
                 </tr>
