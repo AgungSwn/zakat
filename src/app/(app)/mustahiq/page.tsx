@@ -3,6 +3,8 @@ import { sql } from "@/lib/db";
 import { wajibLogin, lingkupKelompok, bolehLihatKelompok, catatLog, type Pengguna } from "@/lib/auth";
 import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah, ringkasanKelompok, setoranDesa, type Periode, type LapKel, type Kelompok } from "@/lib/data";
 import { angka, hurufJudul, bagiAdil } from "@/lib/hitung";
+import { RekapMustahiqSedesa } from "@/components/RekapSedesa";
+import { modeRekapDesa } from "@/lib/rekapDesa";
 import { PilihKelompok, Peringatan, Stat } from "@/components/ui";
 
 const KAT = { 1: "Ringan", 2: "Sedang", 3: "Berat" } as Record<number, string>;
@@ -121,7 +123,15 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const p = await periodeAktif();
   const { ks, dipilih, desas, desaDipilih } = await pilihKelompok(lingkupKelompok(u), sp.k, sp.d);
-  if (!dipilih) return <><PilihKelompok ks={ks} path="/mustahiq" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
+  const R = modeRekapDesa(u, sp.k, desas, desaDipilih);
+  if (R.rekap) return (
+    <>
+      <h1 className="judul">Rekap Mustahiq Sedesa · Desa {R.desaAktif!.nama} {p.tahun}</h1>
+      <PilihKelompok ks={ks} path="/mustahiq" desas={R.pilDesa} desaDipilih={R.desaAktif} />
+      <RekapMustahiqSedesa p={p} desa={R.desaAktif!} />
+    </>
+  );
+  if (!dipilih) return <><PilihKelompok ks={ks} path="/mustahiq" desas={R.pilDesa} desaDipilih={R.desaAktif} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
   const { lk, fitrah } = await ringkasanKelompok(p, dipilih);
   const edit = await bolehUbahMustahiq(u, p, lk, dipilih.desa_id);
   const bisaSerah = ["admin_daerah", "admin_desa", "kelompok"].includes(u.peran) && !p.dikunci;
@@ -140,7 +150,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
   return (
     <>
       <h1 className="judul">Mustahiq · {dipilih.nama} {p.tahun}</h1>
-      <PilihKelompok ks={ks} dipilih={dipilih} path="/mustahiq" desas={desas} desaDipilih={desaDipilih} />
+      <PilihKelompok ks={ks} dipilih={dipilih} path="/mustahiq" desas={R.pilDesa} desaDipilih={R.desaAktif} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat ikon="beras" aksen="tosca" label="Hak mustahiq (fitrah)" nilai={`${angka(hak)} So'`} sub={`${rows.length} mustahiq`} />

@@ -6,6 +6,8 @@ import { KotakPIC } from "@/components/KotakPIC";
 import { Ttd } from "@/components/Ttd";
 import { PilihAmil } from "@/components/PilihAmil";
 import { angka, rupiah, pctLabel, hurufJudul, titik, waktu, BAGIAN, LABEL_BAGIAN } from "@/lib/hitung";
+import { RekapLaporanSedesa } from "@/components/RekapSedesa";
+import { modeRekapDesa } from "@/lib/rekapDesa";
 import { PilihKelompok, Peringatan, Status, statusLk } from "@/components/ui";
 import { Cetak } from "@/components/Cetak";
 
@@ -82,7 +84,15 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const p = await periodeAktif();
   const { ks, dipilih, desas, desaDipilih } = await pilihKelompok(lingkupKelompok(u), sp.k, sp.d);
-  if (!dipilih) return <><PilihKelompok ks={ks} path="/laporan" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
+  const R = modeRekapDesa(u, sp.k, desas, desaDipilih);
+  if (R.rekap) return (
+    <>
+      <h1 className="judul">Rekap Laporan Kelompok Sedesa · Desa {R.desaAktif!.nama} {p.tahun}</h1>
+      <PilihKelompok ks={ks} path="/laporan" desas={R.pilDesa} desaDipilih={R.desaAktif} />
+      <RekapLaporanSedesa p={p} desa={R.desaAktif!} />
+    </>
+  );
+  if (!dipilih) return <><PilihKelompok ks={ks} path="/laporan" desas={R.pilDesa} desaDipilih={R.desaAktif} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
   const { lk, fitrah: F, maal: M, pct } = await ringkasanKelompok(p, dipilih);
   const edit = bolehUbah(u, p, lk);
   const mus = await cekMustahiqFitrah(p, dipilih.id, F.konversi.mustahiq);
@@ -103,7 +113,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         <div><h1 className="judul">Laporan Kelompok {dipilih.nama} {p.tahun}</h1><div className="mt-1"><Status s={statusLk(lk)} /></div></div>
         <Cetak />
       </div>
-      <div className="print:hidden"><PilihKelompok ks={ks} dipilih={dipilih} path="/laporan" desas={desas} desaDipilih={desaDipilih} /></div>
+      <div className="print:hidden"><PilihKelompok ks={ks} dipilih={dipilih} path="/laporan" desas={R.pilDesa} desaDipilih={R.desaAktif} /></div>
       {lk.catatan && <Peringatan jenis="merah">Catatan pengembalian: {lk.catatan}</Peringatan>}
 
       <section className="kartu space-y-3">
