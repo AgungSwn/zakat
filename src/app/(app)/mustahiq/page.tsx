@@ -96,7 +96,7 @@ async function serahkan(f: FormData) {
   revalidatePath("/mustahiq");
 }
 
-/** Serahkan fitrah ke semua mustahiq kelompok yang belum menerima sekaligus (kolektif), dengan satu tanggal. */
+/** Serahkan fitrah sekaligus (kolektif) dengan satu tanggal: ke mustahiq yang dicentang, atau ke semua yang belum menerima. */
 async function serahkanKolektif(f: FormData) {
   "use server";
   const kid = Number(f.get("kelompok_id"));
@@ -104,9 +104,15 @@ async function serahkanKolektif(f: FormData) {
   const p = await periodeAktif();
   if (p.dikunci || !(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(String(f.get("tanggal"))) ? String(f.get("tanggal")) : hariIni();
-  const r = await sql`UPDATE mustahiq SET diserahkan=true, diserahkan_pada=${tanggal}
-    WHERE kelompok_id=${kid} AND periode_id=${p.id} AND NOT diserahkan RETURNING id`;
-  await catatLog(u, "mustahiq_diserahkan_kolektif", { kid, tanggal, jumlah: r.length });
+  const semua = f.get("aksi") === "semua";
+  const ids = f.getAll("ids").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  if (!semua && ids.length === 0) return;
+  const r = semua
+    ? await sql`UPDATE mustahiq SET diserahkan=true, diserahkan_pada=${tanggal}
+        WHERE kelompok_id=${kid} AND periode_id=${p.id} AND NOT diserahkan RETURNING id`
+    : await sql`UPDATE mustahiq SET diserahkan=true, diserahkan_pada=${tanggal}
+        WHERE kelompok_id=${kid} AND periode_id=${p.id} AND NOT diserahkan AND id = ANY(${ids}::int[]) RETURNING id`;
+  await catatLog(u, "mustahiq_diserahkan_kolektif", { kid, tanggal, jumlah: r.length, semua });
   revalidatePath("/mustahiq");
 }
 
@@ -130,7 +136,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
   const beda = (m: M) => Math.abs(Number(m.bagian_fitrah_so) - (saran.get(m.id) ?? 0)) > 0.001;
   const adaBeda = rows.some(beda);
   const Saran = ({ teks, sama }: { teks: string; sama: boolean }) =>
-    <div className={`text-[11px] mt-0.5 ${sama ? "text-hijau-700" : "text-amber-700"}`}>{sama ? "✓ sesuai saran" : `saran ${teks}`}</div>;
+    <span title={sama ? "Sesuai saran" : `Saran ${teks} So'`} className={`text-[11px] whitespace-nowrap ${sama ? "text-hijau-700" : "text-amber-700"}`}>{sama ? "✓" : `saran ${teks}`}</span>;
   return (
     <>
       <h1 className="judul">Mustahiq · {dipilih.nama} {p.tahun}</h1>
@@ -158,17 +164,18 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
       )}
 
       {bisaSerah && rows.length > 0 && sudah < rows.length && (
-        <div className="kartu nuansa-hijau flex flex-wrap items-center gap-3 text-sm">
+        <form id="serah-kolektif" action={serahkanKolektif} className="kartu nuansa-hijau flex flex-wrap items-center gap-3 text-sm"><input type="hidden" name="kelompok_id" value={kid} />
           <div className="flex-1 min-w-60">
-            <b>Penyerahan kolektif.</b> Catat fitrah sudah diserahkan ke <b>{rows.length - sudah} mustahiq</b> yang belum menerima
-            ({angka(rows.filter((r) => !r.diserahkan).reduce((a, r) => a + Number(r.bagian_fitrah_so), 0))} So&apos;) sekaligus.
+            <b>Penyerahan fitrah ke mustahiq.</b> Centang mustahiq di kolom Penyerahan lalu tekan <i>Serahkan yang dicentang</i>,
+            atau langsung serahkan ke semua {rows.length - sudah} yang belum menerima ({angka(rows.filter((r) => !r.diserahkan).reduce((a, r) => a + Number(r.bagian_fitrah_so), 0))} So&apos;).
             {!pas && <span className="text-amber-700"> Bagian fitrah belum pas dengan hak, cek dulu sebelum menyerahkan.</span>}
           </div>
-          <form action={serahkanKolektif} className="flex flex-wrap items-center gap-2"><input type="hidden" name="kelompok_id" value={kid} />
+          <div className="flex flex-wrap items-center gap-2">
             <input type="date" name="tanggal" defaultValue={hariIni()} className="input input-rapat !w-36" />
-            <button className="btn-utama !py-1.5">Serahkan ke semua ({rows.length - sudah})</button>
-          </form>
-        </div>
+            <button name="aksi" value="centang" className="btn-garis !py-1.5">Serahkan yang dicentang</button>
+            <button name="aksi" value="semua" className="btn-utama !py-1.5">Serahkan ke semua ({rows.length - sudah})</button>
+          </div>
+        </form>
       )}
 
       {rows.map((m) => <form key={m.id} id={`m${m.id}`} action={simpan}><input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} /></form>)}
@@ -184,10 +191,10 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
                 {edit ? <>
                   <td><input form={`m${m.id}`} name="nama" defaultValue={m.nama} className="input input-rapat min-w-44" required /></td>
                   <td><select form={`m${m.id}`} name="kategori" defaultValue={m.kategori} className="input input-rapat !w-28">{[1, 2, 3].map((k) => <option key={k} value={k}>{k} · {KAT[k]}</option>)}</select></td>
-                  <td className="num"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="1" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-20" />
-                    <Saran teks={angka(saran.get(m.id) ?? 0)} sama={!beda(m)} /></td>
+                  <td className="num"><div className="flex items-center justify-end gap-1.5"><input form={`m${m.id}`} name="bagian_fitrah_so" type="number" step="1" min={0} defaultValue={Number(m.bagian_fitrah_so)} className="input input-rapat !w-16" />
+                    <Saran teks={angka(saran.get(m.id) ?? 0)} sama={!beda(m)} /></div></td>
                   <td className="whitespace-nowrap"><button form={`m${m.id}`} className="btn-garis !py-1 !px-3">Simpan</button>
-                    <form action={hapus} className="inline"><input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} /><button className="text-xs text-rose-600 ml-2">Hapus</button></form></td>
+                    <form action={hapus} className="inline"><input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} /><button title="Hapus mustahiq" aria-label="Hapus" className="text-rose-500 hover:text-rose-700 ml-2 px-1">✕</button></form></td>
                 </> : <>
                   <td className="font-medium">{m.nama}</td>
                   <td><span className={`lencana ${WARNA_KAT[m.kategori]}`}>{m.kategori} · {KAT[m.kategori]}</span></td>
@@ -199,9 +206,9 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
                         <span className="lencana bg-hijau-800 text-emas-300">✓ {tgl(m.diserahkan_pada)}</span>
                         {bisaSerah && <button name="aksi" value="batal" className="text-xs text-slate-500 underline">batal</button>}</form>
                     : bisaSerah
-                      ? <form action={serahkan} className="flex items-center gap-1"><input type="hidden" name="kelompok_id" value={kid} /><input type="hidden" name="id" value={m.id} />
-                          <input type="date" name="tanggal" defaultValue={hariIni()} className="input input-rapat !w-36" />
-                          <button name="aksi" value="serahkan" className="btn-utama !py-1 !px-3">Diserahkan</button></form>
+                      ? <label className="inline-flex items-center gap-2 cursor-pointer text-slate-600">
+                          <input type="checkbox" form="serah-kolektif" name="ids" value={m.id} className="size-4 accent-hijau-700" />
+                          <span className="lencana bg-slate-100 text-slate-500">Belum</span></label>
                       : <span className="lencana bg-slate-100 text-slate-500">Belum</span>}
                 </td>
               </tr>
