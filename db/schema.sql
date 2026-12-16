@@ -44,6 +44,7 @@ CREATE TABLE periode (
   desa_pct_mustahiq     numeric(5,4) NOT NULL DEFAULT 0.45,
   desa_pct_amil_desa    numeric(5,4) NOT NULL DEFAULT 0.10,
   desa_pct_amil_daerah  numeric(5,4) NOT NULL DEFAULT 0.05,
+  maal_distribusi_rp    bigint,                 -- total maal yang dibagikan daerah ke mustahiq (NULL = semua hak)
   nama_ki_desa        text,  -- lama; sekarang di tabel desa
   CHECK (pct_sb_daerah+pct_mustahiq+pct_amil_kelompok+pct_amil_desa+pct_amil_daerah = 1),
   CHECK (desa_pct_sb_daerah+desa_pct_mustahiq+desa_pct_amil_desa+desa_pct_amil_daerah = 1)
