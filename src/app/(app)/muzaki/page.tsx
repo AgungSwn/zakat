@@ -121,6 +121,12 @@ async function ubahBentuk(f: FormData) {
   const nomRaw = String(f.get("nominal_uang") ?? "").replace(/\D/g, "");
   const nominal = bentuk === "uang" ? Number(nomRaw) : null;
   if (bentuk === "uang" && !nominal) return;
+  // nominal minimum uang / So' wajib ditetapkan kelompok, dan muzaki tidak boleh membayar di bawahnya
+  if (bentuk === "uang") {
+    const lk = await sql`SELECT uang_per_so FROM laporan_kelompok WHERE periode_id=${p.id} AND kelompok_id=${kid}`;
+    const minimal = Number(lk[0]?.uang_per_so) || 0;
+    if (!minimal || (nominal ?? 0) < minimal) return;
+  }
   await sql`UPDATE muzaki SET bentuk=${bentuk}, jumlah_so=1, nominal_uang=${nominal}, diubah_pada=now()
     WHERE id=${Number(f.get("id"))} AND kelompok_id=${kid} AND periode_id=${p.id}`;
   await catatLog(u, "bentuk_muzaki", { id: f.get("id"), bentuk, nominal });
@@ -295,7 +301,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
                   <td>{m.status_keluarga}</td><td>{umurTampil(m) ?? "-"}</td>
                   <td>{m.kategori === "jamaah" ? "JM" : "SP"}</td>
                   <td>{edit
-                    ? <><span className="print:hidden"><PilihBentuk key={`${m.bentuk}-${m.nominal_uang}`} aksi={ubahBentuk} kid={dipilih.id} id={m.id} bentuk={m.bentuk} nominal={m.nominal_uang} saran={lk.uang_per_so ?? undefined} /></span><span className="hidden print:inline">{m.bentuk === "uang" ? `Uang ${m.nominal_uang ? rupiah(m.nominal_uang) : ""}` : "Beras"}</span></>
+                    ? <><span className="print:hidden"><PilihBentuk key={`${m.bentuk}-${m.nominal_uang}`} aksi={ubahBentuk} kid={dipilih.id} id={m.id} bentuk={m.bentuk} nominal={m.nominal_uang} saran={lk.uang_per_so ?? undefined} minimal={lk.uang_per_so ?? null} /></span><span className="hidden print:inline">{m.bentuk === "uang" ? `Uang ${m.nominal_uang ? rupiah(m.nominal_uang) : ""}` : "Beras"}</span></>
                     : m.bentuk === "uang" ? `Uang ${m.nominal_uang ? rupiah(m.nominal_uang) : ""}` : "Beras"}</td>
                   <td className="whitespace-nowrap"><TombolBayar m={m} kid={dipilih.id} edit={edit} />{edit && <a href={url({ edit: m.id }) + "#ubah"} className="text-tosca-600 text-xs ml-2 print:hidden">Ubah</a>}</td>
                 </tr>

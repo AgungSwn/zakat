@@ -13,6 +13,14 @@ import { Cetak } from "@/components/Cetak";
 
 const KOLOM_KV = { sb: "kv_sb_daerah", mustahiq: "kv_mustahiq", amilKel: "kv_amil_kelompok", amilDesa: "kv_amil_desa", amilDaerah: "kv_amil_daerah" } as const;
 
+/** Nominal minimum uang / So' wajib ditetapkan kelompok; muzaki uang tidak boleh di bawahnya. */
+async function cekNominal(periodeId: number, kid: number, minimal: number | null) {
+  const r = minimal ? await sql`SELECT count(*)::int AS n FROM muzaki WHERE periode_id=${periodeId} AND kelompok_id=${kid}
+    AND status_bayar<>'daftar' AND bentuk='uang' AND COALESCE(nominal_uang,0) < ${minimal}` : [{ n: 0 }];
+  const kurang = Number(r[0].n);
+  return { minimal, kurang, pas: !!minimal && kurang === 0 };
+}
+
 const num = (v: FormDataEntryValue | null) => { const s = String(v ?? "").replace(/[^\d]/g, ""); return s === "" ? null : Number(s); };
 
 async function simpanPembulatan(f: FormData) {
@@ -59,8 +67,9 @@ async function ubahStatus(f: FormData) {
   const mus = await cekMustahiqFitrah(p, kid, fitrah.konversi.mustahiq);
   const desaId = Number((await sql`SELECT desa_id FROM kelompok WHERE id=${kid}`)[0].desa_id);
   const sudahSetor = !!(await setoranDesa(p, desaId));
+  const nom = await cekNominal(p.id, kid, lk.uang_per_so);
   const boleh =
-    (aksi === "ajukan" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && fitrah.cocok && mus.pas) ||
+    (aksi === "ajukan" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && fitrah.cocok && mus.pas && nom.pas) ||
     (aksi === "setujui" && u.peran === "imam" && lk.status === "diajukan" && mus.pas) ||
     (aksi === "kembalikan" && ((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor))) ||
     (aksi === "setor" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "disetujui" && !lk.disetor_pada) ||
@@ -97,6 +106,8 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
   const edit = bolehUbah(u, p, lk);
   const mus = await cekMustahiqFitrah(p, dipilih.id, F.konversi.mustahiq);
   const sudahSetor = !!(await setoranDesa(p, dipilih.desa_id));
+  const nom = await cekNominal(p.id, dipilih.id, lk.uang_per_so);
+  const P = F.putaran;
   const [amilKel, amilDesa, dapPenyerah, dapPenerima] = await Promise.all([daftarAmil("kelompok", dipilih.id), daftarAmil("desa", dipilih.desa_id),
     dapukanAmil("kelompok", dipilih.id, lk.nama_penyerah), dapukanAmil("desa", dipilih.desa_id, lk.nama_penerima)]);
   const setor = {
@@ -122,6 +133,9 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
           <li>{F.cocok ? "✅" : "⚠️"} Jumlah pembulatan (koreksi) {F.koreksi} So' {F.cocok ? "=" : "≠"} jumlah zakat fitrah {angka(F.total)} So'</li>
           <li>{F.jamaah + F.simpatisan === F.jumlahMuzaki ? "✅" : "⚠️"} Jamaah {F.jamaah} + simpatisan {F.simpatisan} = {F.jumlahMuzaki} muzaki</li>
           <li>{F.total === F.jumlahMuzaki ? "✅" : "ℹ️"} Jumlah So' ({angka(F.total)}) {F.total === F.jumlahMuzaki ? "sama dengan" : "berbeda dari"} jumlah muzaki ({F.jumlahMuzaki})</li>
+          <li>{nom.pas ? "✅" : "⚠️"} {!nom.minimal ? "Nominal minimum uang / So' belum ditetapkan kelompok"
+            : nom.kurang ? `${nom.kurang} muzaki uang membayar di bawah nominal minimum ${rupiah(nom.minimal)}`
+            : `Semua muzaki uang membayar minimal ${rupiah(nom.minimal)} / So'`}</li>
           <li>✅ Persentase pembagian berjumlah {pctLabel(BAGIAN.reduce((a, b) => a + pct[b], 0))}</li>
         </ul>
       </section>
@@ -154,19 +168,37 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
           </table>
           {edit && (
             <div className="baris-isian mt-3">
-              <div className="lebar-uang"><label className="label">Titipan uang / So'</label><input inputMode="numeric" name="uang_per_so" defaultValue={titik(lk.uang_per_so)} placeholder="bebas" title="Kosongkan bila kelompok tidak menentukan nominal; nominal tiap muzaki diketik bebas" className="input" /></div>
-              <div className="lebar-uang"><label className="label">Harga jual beras / So'</label><input inputMode="numeric" name="harga_jual_per_so" defaultValue={titik(lk.harga_jual_per_so)} className="input" /></div>
-              <div className="lebar-uang"><label className="label whitespace-nowrap">SB daerah (opsional)</label><input inputMode="numeric" name="rp_sb" defaultValue={titik(lk.rp_sb_daerah)} placeholder={rupiah(F.konversi.sb * lk.harga_jual_per_so)} className="input isian-manual" /></div>
+              <div className="lebar-uang"><label className="label whitespace-nowrap">Nominal minimum uang / So'</label><input inputMode="numeric" name="uang_per_so" required defaultValue={titik(lk.uang_per_so)} placeholder="wajib diisi" title="Muzaki yang zakat berupa uang boleh membayar lebih, tetapi tidak boleh kurang dari nominal ini" className="input" /></div>
+              <div className="lebar-uang"><label className="label whitespace-nowrap">Harga jual beras akhir / So'</label><input inputMode="numeric" name="harga_jual_per_so" defaultValue={titik(lk.harga_jual_per_so)} className="input" /></div>
+              <div className="lebar-uang"><label className="label whitespace-nowrap">SB daerah (opsional)</label><input inputMode="numeric" name="rp_sb" defaultValue={titik(lk.rp_sb_daerah)} placeholder={rupiah(P.rp)} className="input isian-manual" /></div>
               <div className="lebar-uang"><label className="label whitespace-nowrap">amil desa (opsional)</label><input inputMode="numeric" name="rp_amil_desa" defaultValue={titik(lk.rp_amil_desa)} placeholder={rupiah(F.konversi.amilDesa * lk.harga_jual_per_so)} className="input isian-manual" /></div>
               <div className="lebar-uang"><label className="label whitespace-nowrap">amil daerah (opsional)</label><input inputMode="numeric" name="rp_amil_daerah" defaultValue={titik(lk.rp_amil_daerah)} placeholder={rupiah(F.konversi.amilDaerah * lk.harga_jual_per_so)} className="input isian-manual" /></div>
               <div className="w-full flex flex-wrap gap-2 items-center">
                 <button className="btn-utama">Simpan pembulatan</button>
                 {(F.adaManual || F.rpManual) && <button formAction={pakaiOtomatis} className="btn-garis">Pakai hitungan otomatis</button>}
-                <span className="text-xs text-slate-500">Kolom kuning boleh dikosongkan agar dihitung otomatis. Rp otomatis = So' × harga jual per So'.</span>
+                <span className="text-xs text-slate-500">Kolom kuning boleh dikosongkan agar dihitung otomatis. Uang SB otomatis mengikuti putaran ikror di bawah; amil desa &amp; daerah = So' × harga jual beras akhir.</span>
               </div>
             </div>
           )}
         </form>
+
+        <div className="space-y-2 pt-2">
+          <h3 className="font-semibold text-tosca-800 text-sm">Putaran ikror Sabilillah (SB) daerah</h3>
+          <p className="text-xs text-slate-500">Beras diikrorkan dan dibagi. Beras bagian SB dibeli muzaki uang (1 So' per orang, seharga uang yang ia setor), lalu diikrorkan lagi, sampai semua muzaki uang terikrorkan. Sisa beras SB dijual dengan harga jual beras akhir.</p>
+          <div className="overflow-x-auto"><table className="tabel">
+            <thead><tr><th>Putaran</th><th className="num">Diikrorkan (So')</th><th className="num">SB {pctLabel(pct.sb)} (So')</th><th className="num">Dibeli muzaki uang (So')</th><th className="num">Uang (Rp)</th></tr></thead>
+            <tbody>
+              {P.daftar.map((r) => (
+                <tr key={r.ke}><td>{r.ke === 1 ? "1 · beras muzaki" : `${r.ke} · beras SB dibeli`}</td><td className="num">{angka(r.ikror)}</td><td className="num">{angka(r.sb)}</td>
+                  <td className="num">{angka(r.dibeli)}{r.muzaki ? <span className="text-slate-400"> ({r.muzaki} org)</span> : ""}</td><td className="num">{rupiah(r.rp)}</td></tr>
+              ))}
+              <tr><td>Sisa SB dijual @ {rupiah(P.hargaAkhir)}</td><td></td><td></td><td className="num">{angka(P.sisaJual)}</td><td className="num">{rupiah(P.rpSisa)}</td></tr>
+              <tr className="font-semibold bg-tosca-50"><td colSpan={3}>Uang SB (otomatis)</td><td className="num">{F.konversi.sb}</td><td className="num">{rupiah(P.rp)}</td></tr>
+            </tbody>
+          </table></div>
+          {P.kurangSo > 0 && <p className="text-xs text-amber-700">⚠️ Muzaki uang ({angka(P.uangSo)} So&apos;) lebih banyak dari beras SB ({F.konversi.sb} So&apos;), sehingga {angka(P.kurangSo)} So&apos; tidak kebagian beras SB untuk dibeli. Uang SB dihitung dari rata-rata nominal; periksa lalu isi manual bila perlu.</p>}
+          {lk.rp_sb_daerah != null && <p className="text-xs text-amber-700">Uang SB yang disetor memakai isian manual {rupiah(Number(lk.rp_sb_daerah))}.</p>}
+        </div>
       </section>
 
       <section className="kartu space-y-2">
@@ -230,7 +262,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         <form action={ubahStatus} className="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="kelompok_id" value={dipilih.id} />
           {["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && (
-            <button name="aksi" value="ajukan" className="btn-utama" disabled={!F.cocok || !mus.pas}>Ajukan ke imam</button>)}
+            <button name="aksi" value="ajukan" className="btn-utama" disabled={!F.cocok || !mus.pas || !nom.pas}>Ajukan ke imam</button>)}
           {u.peran === "imam" && lk.status === "diajukan" && <button name="aksi" value="setujui" className="btn-utama" disabled={!mus.pas}>Setujui (Mengetahui KI)</button>}
           {((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor)) && (<>
             <input name="catatan" placeholder="Catatan pengembalian" className="input !w-64" />
@@ -238,6 +270,7 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
         </form>
         {lk.status === "draft" && !F.cocok && <p className="text-xs text-rose-600">Perbaiki pembulatan dulu sampai jumlahnya {angka(F.total)} So' sebelum diajukan.</p>}
         {["draft", "diajukan"].includes(lk.status) && !mus.pas && <p className="text-xs text-rose-600">Bagian fitrah mustahiq baru {angka(mus.so)} dari {angka(mus.hak)} So'. <a href={`/mustahiq?k=${dipilih.id}`} className="underline">Lengkapi di halaman Mustahiq</a> sebelum diajukan / disetujui.</p>}
+        {lk.status === "draft" && !nom.pas && <p className="text-xs text-rose-600">{!nom.minimal ? "Tetapkan nominal minimum uang / So' dulu" : `Perbaiki ${nom.kurang} muzaki uang yang di bawah ${rupiah(nom.minimal)} di halaman Muzaki`} sebelum diajukan.</p>}
         {sudahSetor && u.peran === "admin_desa" && <p className="text-xs text-slate-500">Desa sudah setor ke daerah, laporan tidak bisa dikembalikan lagi.</p>}
       </section>
     </>

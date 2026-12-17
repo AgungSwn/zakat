@@ -217,16 +217,16 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <div className="flex items-center justify-between gap-2"><h2 className="font-semibold text-tosca-800">Kelompok</h2>{ks.length > 0 && <button form="f-ki-kelompok" className="btn-utama !py-1.5">Simpan nama KI</button>}</div>
         {ks.length === 0 ? <p className="text-sm text-slate-500">Belum ada kelompok.</p> : (
           <div className="overflow-x-auto"><table className="tabel">
-            <thead><tr><th className="w-10">No</th><th>Kelompok</th>{daerah && <th>Desa</th>}<th>Nama KI Kelompok</th><th className="num">Titipan uang / So&apos;</th><th className="num">Harga jual beras / So&apos;</th></tr></thead>
+            <thead><tr><th className="w-10">No</th><th>Kelompok</th>{daerah && <th>Desa</th>}<th>Nama KI Kelompok</th><th className="num">Nominal min. uang / So&apos;</th><th className="num">Harga jual beras akhir / So&apos;</th></tr></thead>
             <tbody>{ks.map((k, i) => (
               <tr key={k.id}><td className="text-slate-500">{i + 1}</td><td className="font-medium">{k.nama}</td>{daerah && <td className="text-slate-500">{k.nama_desa}</td>}
                 <td><input form="f-ki-kelompok" name={`kik_${k.id}`} defaultValue={lks[i].nama_ki_kelompok ?? ""} placeholder="—" className="input input-rapat !w-56" /></td>
-                <td className="num text-slate-600">{lks[i].uang_per_so ? titik(lks[i].uang_per_so) : <span className="text-slate-400 italic">bebas</span>}</td>
+                <td className="num text-slate-600">{lks[i].uang_per_so ? titik(lks[i].uang_per_so) : <span className="text-rose-500 italic">belum diisi</span>}</td>
                 <td className="num text-slate-600">{titik(lks[i].harga_jual_per_so)}</td></tr>
             ))}</tbody>
           </table></div>
         )}
-        <p className="text-xs text-slate-500">Nama KI kelompok diatur di sini oleh admin daerah, dan jadi nama akun imam kelompok itu (seperti KI desa). Angka di tabel otomatis dan tidak bisa diubah dari daerah: titipan uang dan harga jual beras per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok.</p>
+        <p className="text-xs text-slate-500">Nama KI kelompok diatur di sini oleh admin daerah, dan jadi nama akun imam kelompok itu (seperti KI desa). Angka di tabel otomatis dan tidak bisa diubah dari daerah: nominal minimum uang dan harga jual beras akhir per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok.</p>
         <form action={tambahKelompok} className="baris-isian pt-1">{daerah && <select name="did" className="input input-rapat lebar-pilih">{dOpt}</select>}<input name="nama" placeholder="Nama kelompok baru" className="input input-rapat lebar-nama" /><button className="btn-garis !py-1.5 whitespace-nowrap">Tambah kelompok</button></form>
       </section>}
 

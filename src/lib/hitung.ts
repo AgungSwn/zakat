@@ -84,9 +84,10 @@ export function hitungFitrah(muzaki: MuzakiRingkas[], pct: Persen, lk: Pengatura
   ) as Record<Bagian, number>;
   const adaManual = manual.some((v) => v != null);
   const koreksi = BAGIAN.reduce((a, b) => a + konversi[b], 0);
-  const harga = lk.harga_jual_per_so;
+  const harga = Number(lk.harga_jual_per_so) || 0;
+  const putaran = putaranIkror(muzaki, pct.sb, konversi.sb, harga);
   const rp = {
-    sb: lk.rp_sb_daerah != null ? Number(lk.rp_sb_daerah) : konversi.sb * harga,
+    sb: lk.rp_sb_daerah != null ? Number(lk.rp_sb_daerah) : putaran.rp,
     amilDesa: lk.rp_amil_desa != null ? Number(lk.rp_amil_desa) : konversi.amilDesa * harga,
     amilDaerah: lk.rp_amil_daerah != null ? Number(lk.rp_amil_daerah) : konversi.amilDaerah * harga,
   };
@@ -94,7 +95,59 @@ export function hitungFitrah(muzaki: MuzakiRingkas[], pct: Persen, lk: Pengatura
   return {
     jumlahMuzaki: muzaki.length, beras, uangSo, uangRp, total, jamaah, simpatisan,
     tahap1, tahap2, rekap, otomatis: Object.fromEntries(BAGIAN.map((b, i) => [b, otomatis[i]])) as Record<Bagian, number>,
-    konversi, adaManual, koreksi, cocok: koreksi === total, rp, rpManual,
+    konversi, adaManual, koreksi, cocok: koreksi === total, rp, rpManual, putaran,
+  };
+}
+
+export type Putaran = { ke: number; ikror: number; sb: number; dibeli: number; rp: number; muzaki: number };
+
+/**
+ * Ikror berulang untuk Sabilillah (SB) daerah. Pembagian fitrah tetap berupa beras; uang SB hanya
+ * berasal dari beras SB yang dijual:
+ *  1. Beras dari muzaki beras diikrorkan, bagian SB (pct) disisihkan.
+ *  2. Beras SB dibeli muzaki uang (1 So' per orang, seharga nominal yang ia setor), lalu beras itu
+ *     diikrorkan lagi atas nama muzaki tersebut dan SB-nya disisihkan lagi.
+ *  3. Diulang sampai semua muzaki uang terikrorkan. Sisa beras SB yang belum terbeli dijual dengan
+ *     harga jual beras akhir.
+ * Uang SB = semua nominal muzaki uang yang membeli + sisa SB × harga jual akhir. Jumlah So' SB tetap
+ * mengikuti pembulatan (`sbSo`), sehingga sisa dijual = sbSo − So' yang dibeli muzaki uang.
+ */
+export function putaranIkror(muzaki: MuzakiRingkas[], pctSb: number, sbSo: number, hargaAkhir: number) {
+  const beras = muzaki.filter((m) => m.bentuk === "beras").reduce((a, m) => a + Number(m.jumlah_so), 0);
+  // antrean muzaki uang (urut seperti daftar), tiap orang membeli So' sebanyak zakatnya
+  const antre = muzaki.filter((m) => m.bentuk === "uang").map((m) => ({ so: Number(m.jumlah_so), rp: m.nominal_uang ?? 0 }));
+  const uangSo = antre.reduce((a, m) => a + m.so, 0);
+  const uangRp = antre.reduce((a, m) => a + m.rp, 0);
+  const daftar: Putaran[] = [];
+  let ikror = beras, kolam = 0, i = 0, sisaOrang = antre.length ? antre[0].so : 0;
+  const e = 1e-9;
+  while (ikror >= 0.005 && daftar.length < 50) {
+    const sb = ikror * pctSb;
+    kolam += sb;
+    let dibeli = 0, rp = 0, orang = 0;
+    // beli beras SB yang tersedia, orang per orang (bisa sebagian bila beras SB kurang dari 1 So')
+    while (i < antre.length && kolam - dibeli > e) {
+      const ambil = Math.min(sisaOrang, kolam - dibeli);
+      dibeli += ambil;
+      rp += antre[i].so > 0 ? (antre[i].rp * ambil) / antre[i].so : 0;
+      sisaOrang -= ambil;
+      if (sisaOrang <= e) { orang++; i++; sisaOrang = i < antre.length ? antre[i].so : 0; }
+    }
+    kolam -= dibeli;
+    daftar.push({ ke: daftar.length + 1, ikror: r2(ikror), sb: r2(sb), dibeli: r2(dibeli), rp: Math.round(rp), muzaki: orang });
+    ikror = dibeli;
+  }
+  const dibeliSo = daftar.reduce((a, p) => a + p.dibeli, 0);
+  const dibeliRp = daftar.reduce((a, p) => a + p.rp, 0);
+  // muzaki uang yang tidak kebagian beras SB untuk dibeli (So' uang lebih besar dari SB)
+  const kurangSo = r2(Math.max(0, uangSo - Math.min(uangSo, sbSo)));
+  const sisaJual = r2(Math.max(0, sbSo - uangSo));
+  // bila So' uang > SB, hanya So' SB yang bisa dibeli: uang SB dihitung rata-rata nominal × So' SB
+  const rpDibeli = kurangSo > 0 ? (uangSo > 0 ? (uangRp * sbSo) / uangSo : 0) : uangRp;
+  return {
+    daftar, beras, uangSo, uangRp, dibeliSo: r2(dibeliSo), dibeliRp, sisaJual, hargaAkhir, kurangSo,
+    rpSisa: Math.round(sisaJual * hargaAkhir),
+    rp: Math.round(rpDibeli + sisaJual * hargaAkhir),
   };
 }
 

@@ -59,7 +59,7 @@ export async function laporanKelompok(periodeId: number, kelompokId: number): Pr
 export async function ringkasanKelompok<K extends { id: number; nama: string }>(p: Periode, k: K) {
   const lk = await laporanKelompok(p.id, k.id);
   // hanya muzaki yang sudah titip / ikror yang dihitung; status "daftar" baru terdaftar
-  const muz = (await sql`SELECT kategori, bentuk, jumlah_so, nominal_uang FROM muzaki WHERE periode_id = ${p.id} AND kelompok_id = ${k.id} AND status_bayar <> 'daftar'`) as MuzakiRingkas[];
+  const muz = (await sql`SELECT kategori, bentuk, jumlah_so, nominal_uang FROM muzaki WHERE periode_id = ${p.id} AND kelompok_id = ${k.id} AND status_bayar <> 'daftar' ORDER BY no_urut, id`) as MuzakiRingkas[];
   const maal = (await sql`SELECT id, nama_muzaki, jenis, jumlah, kelompok_id FROM zakat_maal WHERE periode_id = ${p.id} AND kelompok_id = ${k.id} ORDER BY id`) as MaalRow[];
   const pct = persenDariPeriode(p);
   return { k, lk, fitrah: hitungFitrah(muz, pct, lk), maal: hitungMaal(maal, pct), pct };
