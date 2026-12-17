@@ -10,10 +10,11 @@ const WARNA: Record<string, string> = {
   diterima: "bg-hijau-800 text-emas-300 ring-1 ring-emas-400/50",
 };
 const TEKS: Record<string, string> = {
-  draft: "Draft", diajukan: "Menunggu imam", disetujui: "Disetujui imam", disetor: "Disetor ke desa", diterima: "Diterima desa",
+  draft: "Draft", diajukan: "Belum disetor", disetujui: "Belum disetor", disetor: "Disetor ke desa", diterima: "Diterima desa",
 };
 
-/** Status laporan kelompok untuk tampilan: "disetor" bila sudah disetujui dan kelompok sudah klik Setor ke desa. */
+/** Status laporan kelompok untuk tampilan: "disetor" bila kelompok sudah klik Setor ke desa.
+ *  "diajukan"/"disetujui" tanpa setoran hanya ada di data lama (sebelum persetujuan imam dimatikan). */
 export const statusLk = (lk: { status: string; disetor_pada?: unknown }) => (lk.status === "disetujui" && lk.disetor_pada ? "disetor" : lk.status);
 
 export function Status({ s }: { s: string }) {

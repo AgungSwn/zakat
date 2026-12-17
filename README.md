@@ -3,18 +3,20 @@
 Pengganti workbook Excel zakat (Daftar Muzaki, Lap Kelompok, Lap Desa, Amil Zakat Desa).
 Next.js 16 + Neon Postgres, siap dipasang di Vercel. Tema hijau tosca muda, tampilan PC dan HP.
 
+Alamat aplikasi: https://zakatmk.aystalampa.my.id/
+
 ## Peran
 | Peran | Bisa |
 |---|---|
 | Admin desa | Semua kelompok, aturan & persentase, harga, pengguna, zakat maal langsung ke desa, menerima laporan, amil desa, kunci periode |
-| Kelompok | Input/ubah daftar muzaki, zakat maal, mustahiq **kelompoknya sendiri** selama status Draft; mengajukan laporan |
-| Imam (KI kelompok) | Melihat data kelompoknya, menyetujui atau mengembalikan laporan |
+| Kelompok | Input/ubah daftar muzaki, zakat maal, mustahiq **kelompoknya sendiri** selama status Draft; setor laporan ke desa (data terkunci setelah disetor) |
+| Imam (KI kelompok) | Melihat data kelompoknya (persetujuan imam dimatikan; imam kelompok otomatis jadi amil) |
 | Imam tanpa kelompok (KI desa) | Melihat semua kelompok dan Laporan Desa (hanya-baca) |
 
-Alur laporan: Draft → Diajukan (menunggu imam) → Disetujui imam → Diterima desa → Desa setor ke daerah → Diterima daerah.
+Alur laporan: Draft → Disetor ke desa → Diterima desa → Desa setor ke daerah → Diterima daerah.
 
 - Muzaki: status zakat **Daftar** (baru terdaftar, belum dihitung) → **Titip** / **Ikror** (dihitung). Anggota keluarga dihubungkan ke KK-nya.
-- Laporan kelompok baru bisa diajukan/disetujui bila bagian fitrah mustahiq sudah pas dengan haknya.
+- Laporan kelompok baru bisa disetor ke desa bila pembulatan cocok dan bagian fitrah mustahiq sudah pas dengan haknya.
 - Desa baru bisa setor ke daerah bila semua laporan kelompok diterima dan bagian maal mustahiq desa sudah pas.
 - Penyerahan zakat ke tiap mustahiq dicatat (tanggal).
 
