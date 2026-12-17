@@ -49,7 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (u.peran === "admin_desa") items.push({ href: "/amil", label: "Amil Desa", ikon: "amil", pendek: "Amil Desa" });
   if (daerah) items.push({ href: "/amil-daerah", label: "Amil Daerah", ikon: "amil", pendek: "Amil Daerah" });
   if (daerah) items.push({ href: "/distribusi", label: "Distribusi Maal", ikon: "koin" });
-  if (daerah) items.push({ href: "/status-pengguna", label: "Status Pengguna", ikon: "orang", pendek: "Pengguna" });
+  if (daerah) items.push({ href: "/status-pengguna", label: "Pantau User", ikon: "orang", pendek: "Pantau" });
   if (daerah) items.push({ href: "/pengaturan", label: "Pengaturan", ikon: "gir" });
   const wilayah = u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah";
   const DAERAH = "Daerah Malang Kota";

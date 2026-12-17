@@ -80,7 +80,7 @@ export default async function StatusPengguna({ searchParams }: { searchParams: P
 
   return (
     <>
-      <div><div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Status Pengguna</h1><Cetak /></div>
+      <div><div className="flex flex-wrap justify-between items-center gap-2"><h1 className="judul">Pantau User</h1><Cetak /></div>
         <p className="text-sm text-slate-500">Akun mana yang sudah memakai aplikasi dan mana yang belum. Aktif = membuka aplikasi dalam {HARI_AKTIF} hari terakhir.</p></div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat aksen="hijau" ikon="orang" label="Sedang online (30 menit)" nilai={hitung("online")} />
