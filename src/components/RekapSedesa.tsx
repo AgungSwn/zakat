@@ -93,11 +93,11 @@ export async function RekapMustahiqSedesa({ p, desa }: { p: Periode; desa: K }) 
 export async function RekapLaporanSedesa({ p, desa }: { p: Periode; desa: K }) {
   const D = await ringkasanDesa(p, desa.id);
   const s = (f: (x: (typeof D.kel)[number]) => number) => D.kel.reduce((a, x) => a + f(x), 0);
-  const selesai = D.kel.filter((x) => ["disetujui", "diterima"].includes(x.lk.status)).length;
+  const selesai = D.kel.filter((x) => x.lk.status === "diterima" || !!x.lk.disetor_pada).length;
   return (
     <>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat ikon="dokumen" aksen="tosca" label="Laporan kelompok" nilai={`${selesai} / ${D.kel.length}`} sub="disetujui / diterima" />
+        <Stat ikon="dokumen" aksen="tosca" label="Laporan kelompok" nilai={`${selesai} / ${D.kel.length}`} sub="disetor / diterima" />
         <Stat ikon="orang" aksen="biru" label="Muzaki dihitung" nilai={angka(s((x) => x.fitrah.jumlahMuzaki))} />
         <Stat ikon="beras" aksen="emas" label="Zakat fitrah" nilai={`${angka(D.fitrah.total)} So'`} sub={rupiah(s((x) => x.fitrah.uangRp))} />
         <Stat ikon="koin" aksen="hijau" label="Zakat maal kelompok" nilai={rupiah(s((x) => x.maal.total))} sub={D.maalDesa.total ? `+ langsung desa ${rupiah(D.maalDesa.total)}` : undefined} />

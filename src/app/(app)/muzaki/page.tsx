@@ -6,7 +6,7 @@ import { periodeAktif, pilihKelompok, laporanKelompok, bolehUbah } from "@/lib/d
 import { angka, rupiah, hurufJudul, hitungUmur } from "@/lib/hitung";
 import { RekapMuzakiSedesa } from "@/components/RekapSedesa";
 import { modeRekapDesa } from "@/lib/rekapDesa";
-import { PilihKelompok, Peringatan, Status } from "@/components/ui";
+import { PilihKelompok, Peringatan, Status, statusLk } from "@/components/ui";
 import { FormOtomatis } from "@/components/FormOtomatis";
 import { PilihBentuk } from "@/components/PilihBentuk";
 import { IsianLahir } from "@/components/IsianLahir";
@@ -238,11 +238,11 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="judul">Daftar Muzaki · {dipilih.nama} {p.tahun}</h1>
-        <div className="flex flex-wrap items-center gap-2"><Status s={lk.status} /><Cetak /></div>
+        <div className="flex flex-wrap items-center gap-2"><Status s={statusLk(lk)} /><Cetak /></div>
       </div>
       <PilihKelompok ks={ks} dipilih={dipilih} path="/muzaki" desas={R.pilDesa} desaDipilih={R.desaAktif} />
       {sp.e === "nama" && <Peringatan jenis="merah">Nama wajib diisi.</Peringatan>}
-      {!edit && <div className="print:hidden"><Peringatan>Data hanya bisa dilihat. {lk.status !== "draft" ? "Laporan kelompok sudah diajukan; minta admin desa mengembalikan ke draft jika perlu koreksi." : ""}</Peringatan></div>}
+      {!edit && <div className="print:hidden"><Peringatan>Data hanya bisa dilihat. {lk.status !== "draft" ? "Laporan kelompok sudah disetor ke desa; batalkan setoran (atau minta admin desa mengembalikan ke draft) jika perlu koreksi." : ""}</Peringatan></div>}
       {edit && (
         <details className="kartu print:hidden" open={semua.length === 0 || !!sp.tambah}>
           <summary className="cursor-pointer font-medium text-tosca-700">+ Tambah muzaki{kkDipilih ? ` ke keluarga ${kkDipilih.nama}` : ""}</summary>

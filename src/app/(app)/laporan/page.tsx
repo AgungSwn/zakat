@@ -55,24 +55,24 @@ async function ubahStatus(f: FormData) {
   if (p.dikunci || !(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   const { lk, fitrah } = await ringkasanKelompok(p, { id: kid, kode: "", nama: "" });
   const catatan = String(f.get("catatan") ?? "").trim() || null;
-  // bagian fitrah mustahiq wajib pas sebelum diajukan / disetujui
+  // bagian fitrah mustahiq wajib pas sebelum disetor ke desa
   const mus = await cekMustahiqFitrah(p, kid, fitrah.konversi.mustahiq);
   const desaId = Number((await sql`SELECT desa_id FROM kelompok WHERE id=${kid}`)[0].desa_id);
   const sudahSetor = !!(await setoranDesa(p, desaId));
   const boleh =
-    (aksi === "ajukan" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && fitrah.cocok && mus.pas) ||
-    (aksi === "setujui" && u.peran === "imam" && lk.status === "diajukan" && mus.pas) ||
-    (aksi === "kembalikan" && ((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor))) ||
-    (aksi === "setor" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "disetujui" && !lk.disetor_pada) ||
+    // Persetujuan imam kelompok dimatikan (imam kelompok otomatis jadi amil): kelompok langsung setor dari draft.
+    // Status "diajukan" / "disetujui" tanpa setoran = data lama sebelum perubahan ini, tetap bisa langsung disetor.
+    (aksi === "kembalikan" && u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor) ||
+    (aksi === "setor" && ["kelompok", "admin_desa"].includes(u.peran) && ["draft", "diajukan", "disetujui"].includes(lk.status) && !lk.disetor_pada && fitrah.cocok && mus.pas) ||
     (aksi === "batal_setor" && ["kelompok", "admin_desa"].includes(u.peran) && lk.status === "disetujui" && !!lk.disetor_pada) ||
     (aksi === "terima" && u.peran === "admin_desa" && lk.status === "disetujui" && !!lk.disetor_pada);
   if (!boleh) throw new Error("Aksi tidak diizinkan");
   const nama = hurufJudul(String(f.get("nama") ?? "")) || null;
   if ((aksi === "setor" || aksi === "terima") && !nama) throw new Error("Nama wajib diisi");
-  if (aksi === "setor") await sql`UPDATE laporan_kelompok SET disetor_pada=now(), nama_penyerah=${nama} WHERE id=${lk.id}`;
-  if (aksi === "batal_setor") await sql`UPDATE laporan_kelompok SET disetor_pada=NULL, nama_penyerah=NULL WHERE id=${lk.id}`;
-  if (aksi === "ajukan") await sql`UPDATE laporan_kelompok SET status='diajukan', diajukan_pada=now(), catatan=NULL WHERE id=${lk.id}`;
-  if (aksi === "setujui") await sql`UPDATE laporan_kelompok SET status='disetujui', disetujui_oleh=${u.id}, disetujui_pada=now() WHERE id=${lk.id}`;
+  // setor mengunci data kelompok (status disetujui); batal setor membuka kembali (draft)
+  if (aksi === "setor") await sql`UPDATE laporan_kelompok SET status='disetujui', diajukan_pada=COALESCE(diajukan_pada, now()), disetujui_pada=COALESCE(disetujui_pada, now()),
+    catatan=NULL, disetor_pada=now(), nama_penyerah=${nama} WHERE id=${lk.id}`;
+  if (aksi === "batal_setor") await sql`UPDATE laporan_kelompok SET status='draft', disetor_pada=NULL, nama_penyerah=NULL WHERE id=${lk.id}`;
   if (aksi === "terima") await sql`UPDATE laporan_kelompok SET status='diterima', diterima_oleh=${u.id}, diterima_pada=now(), nama_penerima=${nama} WHERE id=${lk.id}`;
   if (aksi === "kembalikan") await sql`UPDATE laporan_kelompok SET status='draft', catatan=${catatan}, disetor_pada=NULL, nama_penyerah=NULL, nama_penerima=NULL WHERE id=${lk.id}`;
   await catatLog(u, `laporan_${aksi}`, { kid, catatan, nama });
@@ -202,19 +202,20 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
             <KotakPIC jenis="terima" nama={lk.nama_penerima} jabatan={`Amil Desa ${dipilih.nama_desa}`} dapukan={dapPenerima} pada={lk.status === "diterima" ? lk.diterima_pada : null} menunggu="Menunggu diterima desa" />
           </div>
         )}
-        {!p.dikunci && lk.status === "disetujui" && (
+        {!p.dikunci && lk.status !== "diterima" && (
           <form action={ubahStatus} className="flex flex-wrap gap-2 items-end print:hidden">
             <input type="hidden" name="kelompok_id" value={dipilih.id} />
             {["kelompok", "admin_desa"].includes(u.peran) && !lk.disetor_pada && <>
               <PilihAmil label="Nama yang menyerahkan" daftar={amilKel} tingkat="amil kelompok" />
-              <button name="aksi" value="setor" className="btn-utama">Setor {rupiah(totFitrah + totMaal)} ke desa</button></>}
+              <button name="aksi" value="setor" className="btn-utama" disabled={!F.cocok || !mus.pas}>Setor {rupiah(totFitrah + totMaal)} ke desa</button></>}
             {["kelompok", "admin_desa"].includes(u.peran) && lk.disetor_pada && <button name="aksi" value="batal_setor" className="btn-bahaya" formNoValidate>Batalkan setoran</button>}
             {u.peran === "admin_desa" && lk.disetor_pada && <>
               <PilihAmil label="Nama yang menerima" daftar={amilDesa} tingkat="amil desa" />
               <button name="aksi" value="terima" className="btn-utama">Telah diterima</button></>}
           </form>
         )}
-        {lk.status !== "disetujui" && lk.status !== "diterima" && <p className="text-xs text-slate-500 print:hidden">Tombol setor ke desa muncul setelah laporan disetujui imam.</p>}
+        {!lk.disetor_pada && lk.status !== "diterima" && (!F.cocok || !mus.pas) && <p className="text-xs text-slate-500 print:hidden">Tombol setor ke desa aktif setelah pembulatan cocok dan bagian fitrah mustahiq pas (lihat di bawah).</p>}
+        {!lk.disetor_pada && lk.status !== "diterima" && <p className="text-xs text-slate-500 print:hidden">Setelah disetor, data kelompok terkunci. Klik &quot;Batalkan setoran&quot; untuk membuka lagi selama desa belum menerima.</p>}
         <div className="ttd hidden print:grid grid-cols-3 gap-4 pt-4">
           <Ttd label="Yang menyerahkan" jabatan="Amil Kelompok" nama={lk.nama_penyerah} dapukan={dapPenyerah} pada={lk.disetor_pada} />
           <Ttd label="Yang menerima" jabatan="Amil Desa" nama={lk.nama_penerima} dapukan={dapPenerima} pada={lk.status === "diterima" ? lk.diterima_pada : null} />
@@ -223,21 +224,18 @@ export default async function LaporanKelompok({ searchParams }: { searchParams: 
       </section>
 
       <section className="kartu space-y-3 print:hidden">
-        <h2 className="font-semibold text-tosca-800">Alur persetujuan</h2>
+        <h2 className="font-semibold text-tosca-800">Alur laporan</h2>
         <ol className="text-sm text-slate-600 flex flex-wrap gap-2">
-          {["draft", "diajukan", "disetujui", "disetor", "diterima"].map((s, i) => <li key={s} className="flex items-center gap-2">{i > 0 && "→"}<Status s={s} /></li>)}
+          {["draft", "disetor", "diterima"].map((s, i) => <li key={s} className="flex items-center gap-2">{i > 0 && "→"}<Status s={s} /></li>)}
         </ol>
         <form action={ubahStatus} className="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="kelompok_id" value={dipilih.id} />
-          {["kelompok", "admin_desa"].includes(u.peran) && lk.status === "draft" && (
-            <button name="aksi" value="ajukan" className="btn-utama" disabled={!F.cocok || !mus.pas}>Ajukan ke imam</button>)}
-          {u.peran === "imam" && lk.status === "diajukan" && <button name="aksi" value="setujui" className="btn-utama" disabled={!mus.pas}>Setujui (Mengetahui KI)</button>}
-          {((u.peran === "imam" && lk.status === "diajukan") || (u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor)) && (<>
+          {u.peran === "admin_desa" && lk.status !== "draft" && !sudahSetor && (<>
             <input name="catatan" placeholder="Catatan pengembalian" className="input !w-64" />
             <button name="aksi" value="kembalikan" className="btn-bahaya">Kembalikan ke draft</button></>)}
         </form>
-        {lk.status === "draft" && !F.cocok && <p className="text-xs text-rose-600">Perbaiki pembulatan dulu sampai jumlahnya {angka(F.total)} So' sebelum diajukan.</p>}
-        {["draft", "diajukan"].includes(lk.status) && !mus.pas && <p className="text-xs text-rose-600">Bagian fitrah mustahiq baru {angka(mus.so)} dari {angka(mus.hak)} So'. <a href={`/mustahiq?k=${dipilih.id}`} className="underline">Lengkapi di halaman Mustahiq</a> sebelum diajukan / disetujui.</p>}
+        {lk.status === "draft" && !F.cocok && <p className="text-xs text-rose-600">Perbaiki pembulatan dulu sampai jumlahnya {angka(F.total)} So' sebelum disetor ke desa.</p>}
+        {!lk.disetor_pada && lk.status !== "diterima" && !mus.pas && <p className="text-xs text-rose-600">Bagian fitrah mustahiq baru {angka(mus.so)} dari {angka(mus.hak)} So'. <a href={`/mustahiq?k=${dipilih.id}`} className="underline">Lengkapi di halaman Mustahiq</a> sebelum disetor ke desa.</p>}
         {sudahSetor && u.peran === "admin_desa" && <p className="text-xs text-slate-500">Desa sudah setor ke daerah, laporan tidak bisa dikembalikan lagi.</p>}
       </section>
     </>
