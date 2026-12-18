@@ -31,8 +31,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="garis-emas h-1 w-16 rounded-full mx-auto -mt-2" />
         <div className="text-center space-y-1">
           <img src="/logo.png" alt="Logo Zakat" className="mx-auto h-28 w-28" />
-          <h1 className="text-2xl font-bold tracking-wide text-hijau-900">AMIL ZAKAT</h1>
-          <div className="text-sm font-medium text-emas-500">Daerah Malang Kota</div>
+          <h1 className="judul-3d text-3xl font-extrabold tracking-wide">AMIL ZAKAT</h1>
+          <div className="sub-emas text-base tracking-wide">Daerah Malang Kota</div>
           <p className="text-sm text-slate-500">Masuk untuk mengelola data zakat</p>
         </div>
         {e && <p className="text-sm text-rose-600 bg-rose-50 rounded-xl p-2">Nama pengguna atau kata sandi salah.</p>}
