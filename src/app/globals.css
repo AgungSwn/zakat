@@ -265,3 +265,9 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
   100% { background-position: -60% 0, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { .judul-3d, .sub-emas { animation: none; } }
+
+/* Gulir tipis untuk menu samping */
+.gulir-tipis { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .3) transparent; }
+.gulir-tipis::-webkit-scrollbar { width: 6px; }
+.gulir-tipis::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .3); border-radius: 9999px; }
+.gulir-tipis::-webkit-scrollbar-track { background: transparent; }

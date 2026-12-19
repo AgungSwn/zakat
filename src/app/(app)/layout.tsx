@@ -68,14 +68,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const kel = u.kelompok_id ? (await sql`SELECT nama FROM kelompok WHERE id = ${u.kelompok_id}`)[0]?.nama : null;
   return (
     <div className="md:flex min-h-screen">
-      <aside className="teks-3d hidden md:flex md:w-64 flex-col gap-6 p-4 latar-hijau text-white sticky top-0 h-screen shrink-0 overflow-hidden">
+      <aside className="teks-3d hidden md:flex md:w-64 flex-col gap-4 p-4 latar-hijau text-white sticky top-0 h-screen shrink-0 overflow-hidden">
         <div className="absolute inset-0 pola-gelap pointer-events-none" />
-        <div className="relative flex items-center gap-3 pb-4 border-b border-white/10">
+        <div className="relative shrink-0 flex items-center gap-3 pb-4 border-b border-white/10">
           <img src="/logo.png" alt="Logo Zakat" className="h-12 w-12 drop-shadow-lg" />
           <div className="leading-tight"><div className="judul-3d font-extrabold text-white text-[24px] leading-none tracking-wide whitespace-nowrap">AMIL ZAKAT</div><div className="sub-emas text-sm tracking-wide mt-1 whitespace-nowrap">{DAERAH}</div>{tingkat && <div className="text-[11px] text-white/70">{tingkat}</div>}</div>
         </div>
-        <div className="relative flex-1"><Nav items={items} jenis="samping" /></div>
-        <div className="relative rounded-xl bg-white/10 p-3 text-xs text-white/80"><div className="garis-emas h-0.5 w-10 rounded mb-2" />{u.nama}<br /><span className="text-emas-300">{NAMA_PERAN[u.peran]}</span><br /><a href="/sandi" className="inline-block mt-2 text-white/70 underline underline-offset-2 hover:text-white">Ganti sandi</a></div>
+        <div className="relative flex-1 min-h-0 overflow-y-auto gulir-tipis -mr-2 pr-2"><Nav items={items} jenis="samping" /></div>
+        <div className="relative shrink-0 rounded-xl bg-white/10 p-3 text-xs text-white/80"><div className="garis-emas h-0.5 w-10 rounded mb-2" />{u.nama}<br /><span className="text-emas-300">{NAMA_PERAN[u.peran]}</span><br /><a href="/sandi" className="inline-block mt-2 text-white/70 underline underline-offset-2 hover:text-white">Ganti sandi</a></div>
       </aside>
       <div className="flex-1 min-w-0">
         <header className="sticky top-0 z-10 max-md:latar-hijau md:bg-white/70 backdrop-blur border-b border-tosca-100 max-md:border-emas-400/40 px-4 md:px-8 py-3 flex items-center justify-between">
