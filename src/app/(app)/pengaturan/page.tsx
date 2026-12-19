@@ -87,7 +87,7 @@ async function simpanPengguna(f: FormData) {
   const kid0 = f.get("kelompok_id") ? Number(f.get("kelompok_id")) : null;
   const kid = peran === "admin_desa" || peran === "admin_daerah" || peran === "operator" ? null : kid0;
   const pw = String(f.get("password") ?? "");
-  if (!["admin_desa", "kelompok", "imam", ...(daerah ? ["admin_daerah", "operator"] : [])].includes(peran)) return;
+  if (!["admin_desa", "kelompok", ...(daerah ? ["admin_daerah", "operator"] : [])].includes(peran)) return;
   if (peran === "kelompok" && !kid) redirect("/pengaturan?tab=pengguna&e=kel");
   if (kid && !(await bolehLihatKelompok(u, kid))) throw new Error("Tidak berhak");
   // desa pengguna: dari kelompoknya, atau pilihan desa (admin daerah), atau desa admin sendiri
@@ -102,7 +102,6 @@ async function simpanPengguna(f: FormData) {
   if (pw && pw.length < 5) redirect("/pengaturan?tab=pengguna&e=pw");
   const hash = pw ? await bcrypt.hash(pw, 10) : null;
   if (id) {
-    // akun KI desa tidak mengirim isian nama (namanya dari Pengaturan desa): nama lama dipertahankan
     await sql`UPDATE pengguna SET nama=COALESCE(NULLIF(${String(f.get("nama") ?? "").trim()}, ''), nama), peran=${peran}, kelompok_id=${kid}, desa_id=${did}, aktif=${f.get("aktif") === "on"},
       password_hash=COALESCE(${hash}, password_hash) WHERE id=${id}`;
   } else {
@@ -157,7 +156,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const ds = daerah ? await daftarDesa() : ((await sql`SELECT id, kode, nama, nama_ki_desa FROM desa WHERE id=${u.desa_id}`) as Awaited<ReturnType<typeof daftarDesa>>);
   const users = (await sql`SELECT p.id, p.username, ${namaTampil}, p.peran, p.kelompok_id, p.desa_id, p.aktif FROM pengguna p
     LEFT JOIN desa d ON d.id = p.desa_id LEFT JOIN kelompok k ON k.id = p.kelompok_id
-    WHERE ${daerah}::boolean OR (p.desa_id = ${u.desa_id}::int AND p.peran <> 'admin_daerah')
+    WHERE p.peran <> 'imam' AND (${daerah}::boolean OR (p.desa_id = ${u.desa_id}::int AND p.peran <> 'admin_daerah'))
     ORDER BY d.urutan NULLS FIRST, p.peran, k.urutan NULLS FIRST, p.username`) as any[];
   const namaDesa = (id: number | null) => ds.find((d) => d.id === id)?.nama ?? "Daerah";
   const err = { persen: "Jumlah persentase harus tepat 100%.", kel: "Pengguna kelompok wajib memilih kelompok.", pw: "Kata sandi minimal 5 karakter.", ada: "Periode tahun berikutnya sudah ada.", desa: "Pilih desa untuk pengguna ini." }[sp.e ?? ""];
@@ -165,7 +164,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
     ? <>{ds.filter((d) => ks.some((k) => k.desa_id === d.id)).map((d) => <optgroup key={d.id} label={`Desa ${d.nama}`}>{ks.filter((k) => k.desa_id === d.id).map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</optgroup>)}</>
     : <>{ks.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}</>;
   const dOpt = <>{ds.map((d) => <option key={d.id} value={d.id}>{d.nama}</option>)}</>;
-  const pOpt = <><option value="kelompok">Kelompok</option><option value="imam">Imam</option><option value="admin_desa">Admin desa</option>{daerah && <option value="admin_daerah">Admin daerah</option>}{daerah && <option value="operator">Operator (pantau akses)</option>}</>;
+  const pOpt = <><option value="kelompok">Kelompok</option><option value="admin_desa">Admin desa</option>{daerah && <option value="admin_daerah">Admin daerah</option>}{daerah && <option value="operator">Operator (pantau akses)</option>}</>;
   return (
     <>
       <h1 className="judul">Pengaturan · Tahun {p.tahun}</h1>
@@ -226,13 +225,13 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
             ))}</tbody>
           </table></div>
         )}
-        <p className="text-xs text-slate-500">Nama KI kelompok diatur di sini oleh admin daerah, dan jadi nama akun imam kelompok itu (seperti KI desa). Angka di tabel otomatis dan tidak bisa diubah dari daerah: titipan uang dan harga jual beras per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok.</p>
+        <p className="text-xs text-slate-500">Nama KI kelompok diatur di sini oleh admin daerah; nama ini dipakai di kolom tanda tangan &quot;Mengetahui KI Kelompok&quot; saat laporan dicetak. Angka di tabel otomatis dan tidak bisa diubah dari daerah: titipan uang dan harga jual beras per So&apos; diatur oleh kelompok masing-masing di menu Lap. Kelompok.</p>
         <form action={tambahKelompok} className="baris-isian pt-1">{daerah && <select name="did" className="input input-rapat lebar-pilih">{dOpt}</select>}<input name="nama" placeholder="Nama kelompok baru" className="input input-rapat lebar-nama" /><button className="btn-garis !py-1.5 whitespace-nowrap">Tambah kelompok</button></form>
       </section>}
 
       {tab === "pengguna" && <section className="kartu space-y-3">
         <h2 className="font-semibold text-tosca-800">Pengguna</h2>
-        <p className="text-xs text-slate-500">Imam dengan kelompok = KI kelompok (menyetujui laporan kelompoknya); namanya mengikuti Nama KI Kelompok di tab Kelompok. Imam tanpa kelompok = KI desa (melihat semua kelompok di desanya dan laporan desa); namanya mengikuti Nama KI Desa di tab Desa. Admin desa otomatis bernama "Amil Desa &lt;desa&gt;" dan pengurus kelompok "Amil Kelompok &lt;kelompok&gt;". Kosongkan kata sandi bila tidak ingin mengganti.</p>
+        <p className="text-xs text-slate-500">Akun imam ditiadakan karena imam sudah termasuk amil; nama KI desa dan KI kelompok cukup diisi di tab Desa dan Kelompok untuk tanda tangan cetak. Admin desa otomatis bernama "Amil Desa &lt;desa&gt;" dan pengurus kelompok "Amil Kelompok &lt;kelompok&gt;". Kosongkan kata sandi bila tidak ingin mengganti.</p>
         {users.map((x) => <form key={x.id} id={`f-u${x.id}`} action={simpanPengguna}><input type="hidden" name="id" value={x.id} /></form>)}
         <div className="overflow-x-auto"><table className="tabel tabel-isian">
           <thead><tr><th>Username</th>{daerah && <th>Desa</th>}<th>Nama</th><th>Peran</th><th>Kelompok</th><th>Sandi baru</th><th>Aktif</th><th></th></tr></thead>
@@ -243,7 +242,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
                 <td className="font-medium">{x.username}</td>
                 {daerah && <td><select form={f} name="desa_id" defaultValue={x.desa_id ?? ""} className="input input-rapat !w-32"><option value="">— daerah</option>{dOpt}</select></td>}
                 <td>{x.peran !== "admin_daerah"
-                  ? <span className="inline-block w-36 text-slate-600" title="Nama otomatis: Amil Desa / Amil Kelompok / Nama KI">{x.nama}</span>
+                  ? <span className="inline-block w-36 text-slate-600" title="Nama otomatis: Amil Desa / Amil Kelompok">{x.nama}</span>
                   : <input form={f} name="nama" defaultValue={x.nama} className="input input-rapat !w-36" />}</td>
                 <td><select form={f} name="peran" defaultValue={x.peran} className="input input-rapat !w-32">{pOpt}</select></td>
                 <td><select form={f} name="kelompok_id" defaultValue={x.kelompok_id ?? ""} className="input input-rapat !w-36"><option value="">—</option>{kOpt}</select></td>

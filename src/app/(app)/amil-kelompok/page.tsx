@@ -12,7 +12,7 @@ import { Cetak } from "@/components/Cetak";
 
 const PATH = "/amil-kelompok";
 
-/** Pengurus kelompok mengatur kelompoknya; admin desa kelompok di desanya; admin daerah semua. Imam hanya melihat. */
+/** Pengurus kelompok mengatur kelompoknya; admin desa kelompok di desanya; admin daerah semua. */
 function bolehAtur(u: Pengguna, p: Periode, kelompokId: number) {
   if (p.dikunci) return false;
   if (u.peran === "kelompok") return u.kelompok_id === kelompokId;
@@ -101,7 +101,7 @@ async function RekapSedesa({ p, desa }: { p: Periode; desa: { id: number; nama: 
 }
 
 export default async function AmilKelompok({ searchParams }: { searchParams: Promise<{ d?: string; k?: string }> }) {
-  const u = await wajibLogin("kelompok", "imam", "admin_desa", "admin_daerah");
+  const u = await wajibLogin("kelompok", "admin_desa", "admin_daerah");
   const sp = await searchParams;
   const p = await periodeAktif();
   const { ks, dipilih, desas, desaDipilih } = await pilihKelompok(lingkupKelompok(u), sp.k, sp.d);

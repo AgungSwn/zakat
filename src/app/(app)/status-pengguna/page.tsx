@@ -16,7 +16,7 @@ const STATUS = {
 } as const;
 type KodeStatus = keyof typeof STATUS;
 
-const NAMA_PERAN: Record<string, string> = { admin_daerah: "Admin Daerah", admin_desa: "Admin Desa", kelompok: "Pengurus Kelompok", imam: "Imam", operator: "Operator" };
+const NAMA_PERAN: Record<string, string> = { admin_daerah: "Admin Daerah", admin_desa: "Admin Desa", kelompok: "Pengurus Kelompok", operator: "Operator" };
 
 type Baris = {
   id: number; username: string; nama: string; peran: string; aktif: boolean;
@@ -58,7 +58,7 @@ export default async function StatusPengguna({ searchParams }: { searchParams: P
         count(*) FILTER (WHERE jenis = 'login') AS jumlah_masuk
       FROM akses_log WHERE pengguna_id IS NOT NULL GROUP BY pengguna_id) a ON a.pengguna_id = p.id
     LEFT JOIN LATERAL (SELECT perangkat, kota FROM akses_log x WHERE x.pengguna_id = p.id ORDER BY waktu DESC LIMIT 1) b ON true
-    WHERE p.peran <> 'operator'
+    WHERE p.peran NOT IN ('operator', 'imam')
     ORDER BY d.urutan NULLS FIRST, p.peran, k.urutan NULLS FIRST, p.username`) as Baris[];
 
   const semua = rows.map((r) => ({ ...r, st: statusOf(r) }));

@@ -159,7 +159,7 @@ export default async function HalamanMustahiq({ searchParams }: { searchParams: 
         <Stat ikon="koin" aksen="emas" label="Mustahiq maal 45%" nilai="ke daerah" sub="didistribusikan daerah" />
         <Stat ikon="orang" aksen={sudah === rows.length && rows.length > 0 ? "hijau" : "tosca"} label="Sudah diserahkan" nilai={`${sudah} / ${rows.length}`} sub={rows.length - sudah > 0 ? `${rows.length - sudah} belum` : rows.length ? "semua sudah" : ""} />
       </div>
-      {!pas && <Peringatan>Bagian fitrah mustahiq harus tepat <b>{angka(hak)} So'</b> sebelum laporan kelompok bisa diajukan dan disetujui. Sekarang {angka(totSo)} So'.</Peringatan>}
+      {!pas && <Peringatan>Bagian fitrah mustahiq harus tepat <b>{angka(hak)} So'</b> sebelum laporan kelompok bisa disetor ke desa. Sekarang {angka(totSo)} So'.</Peringatan>}
       {!edit && <div className="print:hidden"><Peringatan jenis="hijau">Daftar dan bagian mustahiq hanya bisa dilihat.{bisaSerah ? " Penyerahan zakat tetap bisa dicatat." : ""}</Peringatan></div>}
 
       {edit && rows.length > 0 && (

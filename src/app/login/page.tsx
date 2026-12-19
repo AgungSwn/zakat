@@ -8,7 +8,7 @@ async function masuk(form: FormData) {
   "use server";
   const username = String(form.get("username") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
-  const rows = await sql`SELECT id, password_hash FROM pengguna WHERE username = ${username} AND aktif`;
+  const rows = await sql`SELECT id, password_hash FROM pengguna WHERE username = ${username} AND aktif AND peran <> 'imam'`;
   const u = rows[0];
   if (!u || !(await bcrypt.compare(password, u.password_hash))) {
     await catatAkses("gagal_login", null, { username });
