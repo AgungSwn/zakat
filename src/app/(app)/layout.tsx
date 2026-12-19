@@ -47,6 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   else items.push({ href: "/amil-kelompok", label: "Amil Kelompok", ikon: "amil", pendek: "Amil Kel." });
   if (u.peran === "admin_desa") items.push({ href: "/amil", label: "Amil Desa", ikon: "amil", pendek: "Amil Desa" });
   if (daerah) items.push({ href: "/amil-daerah", label: "Amil Daerah", ikon: "amil", pendek: "Amil Daerah" });
+  if (daerah) items.push({ href: "/daftar-amil", label: "Daftar Amil", ikon: "amil", pendek: "Daftar Amil" });
   if (daerah) items.push({ href: "/distribusi", label: "Distribusi Maal", ikon: "koin" });
   if (daerah) items.push({ href: "/status-pengguna", label: "Pantau User", ikon: "orang", pendek: "Pantau" });
   if (daerah) items.push({ href: "/pengaturan", label: "Pengaturan", ikon: "gir" });
