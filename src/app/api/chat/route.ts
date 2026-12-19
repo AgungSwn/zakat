@@ -25,7 +25,8 @@ export async function POST(req: Request) {
   if (!u) return new Response("", { status: 401 });
   const b = (await req.json().catch(() => ({}))) as { r?: string; isi?: string; hapus?: number };
   const ruang = String(b.r ?? "");
-  if (!(await ruangUntuk(u)).some((x) => x.kunci === ruang)) return new Response("", { status: 403 });
+  const rg = (await ruangUntuk(u)).find((x) => x.kunci === ruang);
+  if (!rg?.tulis) return new Response("", { status: 403 });
   if (b.hapus) {
     await sql`UPDATE pesan SET dihapus = true WHERE id = ${Number(b.hapus)} AND pengirim_id = ${u.id} AND ruang = ${ruang}`;
     return Response.json({ ok: true });

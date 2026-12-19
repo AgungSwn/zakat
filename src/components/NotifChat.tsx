@@ -53,7 +53,7 @@ export function NotifChat({ jeda = 6000 }: { jeda?: number }) {
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5" /></svg>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-[11px] text-tosca-700 font-semibold uppercase tracking-wide">Pesan baru · <span className="truncate normal-case tracking-normal">{n.namaRuang}</span></div>
+              <div className="flex items-center gap-2 text-[11px] text-tosca-700 font-semibold uppercase tracking-wide">{n.ruang.startsWith("siaran-") ? "📢 Siaran" : "Pesan baru"} · <span className="truncate normal-case tracking-normal">{n.namaRuang}</span></div>
               <div className="text-sm font-semibold text-hijau-900 truncate">{n.nama}</div>
               <div className="text-sm text-slate-600 line-clamp-2 break-words">{n.isi}</div>
               <Link href={`/chat?r=${n.ruang}`} onClick={() => tutup(n.id)} className="inline-block mt-1.5 text-xs font-semibold text-white bg-gradient-to-r from-hijau-700 to-tosca-500 rounded-full px-3 py-1">Buka chat</Link>
