@@ -1,4 +1,6 @@
 import { PantauSetoran } from "@/components/PantauSetoran";
+import { NotifChat } from "@/components/NotifChat";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { wajibLogin, hapusSesi } from "@/lib/auth";
 import { Nav, type ItemNav } from "@/components/Nav";
@@ -102,7 +104,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <button name="tahun" value={tahuns[0]} className="btn-utama !py-1.5">Kembali ke tahun {tahuns[0]}</button>
             </form>
           )}
-          {children}{!operator && <PantauSetoran />}</main>
+          {children}{!operator && <PantauSetoran />}{!operator && <Suspense><NotifChat /></Suspense>}</main>
       </div>
       <Nav items={items} jenis="bawah" />
     </div>

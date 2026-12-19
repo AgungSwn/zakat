@@ -271,3 +271,9 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
 .gulir-tipis::-webkit-scrollbar { width: 6px; }
 .gulir-tipis::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .3); border-radius: 9999px; }
 .gulir-tipis::-webkit-scrollbar-track { background: transparent; }
+
+/* Pop-up chat masuk: muncul dari bawah, garis bawah menyusut selama pop-up tampil */
+@keyframes notif-masuk { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes notif-waktu { from { width: 100%; } to { width: 0; } }
+.notif-masuk { animation: notif-masuk .35s cubic-bezier(.2,.9,.3,1.2); }
+.notif-waktu { animation-name: notif-waktu; animation-timing-function: linear; animation-fill-mode: forwards; }
