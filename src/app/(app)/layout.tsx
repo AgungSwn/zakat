@@ -7,6 +7,7 @@ import { catatAkses } from "@/lib/akses";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { periodeAktif, daftarTahun, COOKIE_TAHUN } from "@/lib/data";
+import { ruangUntuk, belumDibaca } from "@/lib/chat";
 
 async function keluar() {
   "use server";
@@ -48,6 +49,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (u.peran === "admin_desa") items.push({ href: "/amil", label: "Amil Desa", ikon: "amil", pendek: "Amil Desa" });
   if (daerah) items.push({ href: "/amil-daerah", label: "Amil Daerah", ikon: "amil", pendek: "Amil Daerah" });
   if (daerah) items.push({ href: "/distribusi", label: "Distribusi Maal", ikon: "koin" });
+  if (!operator) {
+    // Chat antar amil sejalur (kelompok ↔ desa ↔ daerah), dengan jumlah pesan belum dibaca. Ditaruh di depan supaya terlihat di menu bawah HP.
+    const belum = await belumDibaca(u, (await ruangUntuk(u)).map((r) => r.kunci)).catch(() => ({} as Record<string, number>));
+    items.splice(1, 0, { href: "/chat", label: "Chat Amil", ikon: "chat", pendek: "Chat", badge: Object.values(belum).reduce((a, b) => a + b, 0) });
+  }
   if (daerah) items.push({ href: "/status-pengguna", label: "Pantau User", ikon: "orang", pendek: "Pantau" });
   if (daerah) items.push({ href: "/pengaturan", label: "Pengaturan", ikon: "gir" });
   const wilayah = u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah";
