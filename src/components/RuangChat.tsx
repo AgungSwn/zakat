@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Ruang = { kunci: string; nama: string; ket: string; siaran?: boolean; tulis: boolean };
+type Ruang = { kunci: string; nama: string; ket: string; ke: string; siaran?: boolean; tulis: boolean };
 const TOA = "M3 10v4h3l6 4V6L6 10zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12";
 const Toa = ({ c = "h-4 w-4" }: { c?: string }) => <svg viewBox="0 0 24 24" className={c} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={TOA} /></svg>;
 type Pesan = { id: number; isi: string; dibuat: string; pengirim_id: number; nama: string; dihapus: boolean };
@@ -93,7 +93,8 @@ export function RuangChat({ ruangs, aktif, belumAwal, saya, jeda = 4000 }: { rua
       <div className="kartu !p-0 overflow-hidden flex flex-col h-[calc(100dvh-15rem)] md:h-[calc(100dvh-12rem)] min-h-80">
         <div className={`px-4 py-2.5 border-b ${ruang.siaran ? "border-amber-200 bg-amber-50" : "border-tosca-100 bg-tosca-50/70"}`}>
           <div className="font-semibold text-hijau-900 flex items-center gap-1.5">{ruang.siaran && <span className="text-amber-600"><Toa c="h-5 w-5" /></span>}{ruang.nama}</div>
-          <div className="text-xs text-slate-500">{ruang.ket}</div>
+          <div className="text-xs"><span className="text-slate-500">Ke:</span> <span className="font-medium text-hijau-800">{ruang.ke}</span></div>
+          <div className="text-[11px] text-slate-500">{ruang.ket}</div>
         </div>
         <div ref={kotak} onScroll={(e) => { const el = e.currentTarget; diBawah.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
           className="flex-1 overflow-y-auto gulir-tipis px-3 md:px-4 py-3 space-y-2 bg-[linear-gradient(180deg,#f3fbf9,#fff)]">
@@ -108,7 +109,8 @@ export function RuangChat({ ruangs, aktif, belumAwal, saya, jeda = 4000 }: { rua
                 {pemisah && <div className="text-center my-2"><span className="text-[11px] text-slate-500 bg-white/90 ring-1 ring-tosca-100 rounded-full px-3 py-0.5">{pemisah}</span></div>}
                 {ruang.siaran ? (
                   <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-white ring-1 ring-amber-200 px-4 py-3 shadow-sm">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 uppercase tracking-wide"><Toa />Siaran · <span className="normal-case tracking-normal">{p.nama}</span></div>
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 uppercase tracking-wide"><Toa />Siaran</div>
+                    <div className="text-xs mt-0.5"><span className="text-slate-500">Dari:</span> <b className="text-amber-800">{p.nama}</b> <span className="text-slate-300 mx-1">|</span> <span className="text-slate-500">Ke:</span> <span className="font-medium text-amber-800">{ruang.ke}</span></div>
                     {p.dihapus ? <i className="text-sm text-slate-400">Siaran dihapus</i>
                       : <div className="mt-1 text-sm text-slate-800 whitespace-pre-wrap break-words">{p.isi}</div>}
                     <div className="flex items-center justify-end gap-2 text-[10px] mt-1 text-slate-400">
@@ -119,7 +121,7 @@ export function RuangChat({ ruangs, aktif, belumAwal, saya, jeda = 4000 }: { rua
                 ) : (
                 <div className={`flex ${milik ? "justify-end" : "justify-start"}`}>
                     <div className={`group max-w-[85%] md:max-w-[70%] rounded-2xl px-3 py-2 text-sm shadow-sm ${milik ? "bg-gradient-to-br from-hijau-700 to-tosca-600 text-white rounded-br-md" : "bg-white ring-1 ring-tosca-100 text-slate-800 rounded-bl-md"}`}>
-                      {!milik && <div className="text-[11px] font-semibold text-tosca-700 mb-0.5">{p.nama}</div>}
+                      {!milik && <div className="text-[11px] mb-0.5"><span className="text-slate-400">Dari:</span> <b className="text-tosca-700">{p.nama}</b></div>}
                       {p.dihapus ? <i className={milik ? "text-white/70" : "text-slate-400"}>Pesan dihapus</i>
                         : <div className="whitespace-pre-wrap break-words">{p.isi}</div>}
                       <div className={`flex items-center justify-end gap-2 text-[10px] mt-0.5 ${milik ? "text-white/70" : "text-slate-400"}`}>

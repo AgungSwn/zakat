@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     FROM pesan ps JOIN pengguna p ON p.id = ps.pengirim_id LEFT JOIN desa d ON d.id = p.desa_id
     WHERE ps.ruang = ANY(${kunci}) AND ps.id > ${setelah} AND ps.pengirim_id <> ${u.id} AND NOT ps.dihapus
     ORDER BY ps.id LIMIT 20`) as { id: number; ruang: string; isi: string; dibuat: string; nama: string }[];
-  const namaRuang = Object.fromEntries(ruangs.map((r) => [r.kunci, r.nama]));
+  const ke = Object.fromEntries(ruangs.map((r) => [r.kunci, r.ke]));
   const akhir = pesan.length ? pesan[pesan.length - 1].id : setelah;
-  return Response.json({ akhir, pesan: pesan.map((p) => ({ ...p, namaRuang: namaRuang[p.ruang] })) }, { headers: h });
+  return Response.json({ akhir, pesan: pesan.map((p) => ({ ...p, ke: ke[p.ruang] })) }, { headers: h });
 }
