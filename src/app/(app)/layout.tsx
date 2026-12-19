@@ -53,8 +53,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (daerah) items.push({ href: "/pengaturan", label: "Pengaturan", ikon: "gir" });
   const wilayah = u.nama_desa ? `Desa ${u.nama_desa}` : "Tingkat Daerah";
   const DAERAH = "Daerah Malang Kota";
-  // Baris di bawah judul: imam tidak ada; lainnya sesuai tingkat akun
-  const tingkat = u.peran === "imam" ? null : u.kelompok_id != null ? "Tingkat Kelompok" : u.nama_desa ? "Tingkat Desa" : "Tingkat Daerah";
+  // Baris di bawah judul sesuai tingkat akun
+  const tingkat = u.kelompok_id != null ? "Tingkat Kelompok" : u.nama_desa ? "Tingkat Desa" : "Tingkat Daerah";
   const [p, tahuns] = operator ? [null, [] as number[]] : await Promise.all([periodeAktif(), daftarTahun()]);
   const PilihTahun = ({ gelap }: { gelap?: boolean }) => tahuns.length > 1 && p ? (
     <form action={pilihTahun} className="flex items-center gap-1 text-xs" aria-label="Pilih tahun">
