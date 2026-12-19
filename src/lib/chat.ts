@@ -3,20 +3,20 @@ import { sql } from "./db";
 import type { Pengguna } from "./auth";
 
 /** siaran: ruang pengumuman satu arah; hanya akun dengan tulis=true yang bisa mengirim. */
-export type Ruang = { kunci: string; nama: string; ket: string; siaran?: boolean; tulis: boolean };
+export type Ruang = { kunci: string; nama: string; ket: string; /** tujuan pesan, untuk label "Ke:" */ ke: string; siaran?: boolean; tulis: boolean };
 
 /** Ruang chat yang boleh dibuka akun ini (amil sejalur):
  *  - kelompok: ruang desanya; baca siaran desa & siaran daerah
  *  - admin desa: ruang desanya + ruang daerah; kirim siaran desa, baca siaran daerah
  *  - admin daerah: siaran daerah (kirim) + ruang daerah + semua ruang desa */
 export async function ruangUntuk(u: Pengguna): Promise<Ruang[]> {
-  const ruangDaerah: Ruang = { kunci: "daerah", nama: "Amil Daerah & Desa", ket: "Admin daerah dan semua admin desa", tulis: true };
+  const ruangDaerah: Ruang = { kunci: "daerah", nama: "Amil Daerah & Desa", ket: "Admin daerah dan semua admin desa", ke: "Grup Amil Daerah & Desa", tulis: true };
   const ruangDesa = (d: { id: number; nama: string }): Ruang =>
-    ({ kunci: `desa-${d.id}`, nama: `Desa ${d.nama}`, ket: "Amil desa, semua amil kelompok di desa ini, dan admin daerah", tulis: true });
+    ({ kunci: `desa-${d.id}`, nama: `Desa ${d.nama}`, ket: "Amil desa, semua amil kelompok di desa ini, dan admin daerah", ke: `Grup Desa ${d.nama}`, tulis: true });
   const siaranDaerah = (tulis: boolean): Ruang =>
-    ({ kunci: "siaran-daerah", nama: "Siaran Daerah", ket: "Pengumuman Amil Daerah untuk semua amil desa dan kelompok", siaran: true, tulis });
+    ({ kunci: "siaran-daerah", nama: "Siaran Daerah", ket: "Pengumuman Amil Daerah untuk semua amil desa dan kelompok", ke: "Semua amil desa & kelompok", siaran: true, tulis });
   const siaranDesa = (d: { id: number; nama: string }, tulis: boolean): Ruang =>
-    ({ kunci: `siaran-desa-${d.id}`, nama: `Siaran Desa ${d.nama}`, ket: `Pengumuman Amil Desa ${d.nama} untuk semua amil kelompok di desa ini`, siaran: true, tulis });
+    ({ kunci: `siaran-desa-${d.id}`, nama: `Siaran Desa ${d.nama}`, ket: `Pengumuman Amil Desa ${d.nama} untuk semua amil kelompok di desa ini`, ke: `Semua amil kelompok Desa ${d.nama}`, siaran: true, tulis });
   if (u.peran === "admin_daerah") {
     const ds = (await sql`SELECT id, nama FROM desa WHERE aktif ORDER BY urutan, nama`) as { id: number; nama: string }[];
     return [siaranDaerah(true), ruangDaerah, ...ds.map(ruangDesa)];
