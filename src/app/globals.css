@@ -240,9 +240,28 @@ details > summary.baris-setor::-webkit-details-marker { display: none; }
 
 /* Tulisan timbul (3D) di sidebar: judul emas mengilap dengan tepi tipis, menu cukup bayangan lembut agar tetap terbaca. */
 .teks-3d { text-shadow: 0 1px 1px rgb(0 0 0 / .28); }
-.judul-3d {
-  background: linear-gradient(180deg, #fffdf4 0%, #fff3c4 48%, #f0d27a 52%, #e0b84a 100%);
+.judul-3d, .sub-emas {
+  /* emas terang mengilap (gradasi halus tanpa pita gelap) + kilau yang melintas */
+  background-image:
+    linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .5) 44%, #fff 50%, rgb(255 255 255 / .5) 56%, transparent 65%),
+    linear-gradient(180deg, #fffbe6 0%, #ffeaa0 25%, #ffd65a 50%, #f2b92e 72%, #ffe08a 100%);
+  background-size: 300% 100%, 100% 100%;
+  background-position: 160% 0, 0 0;
+  background-repeat: no-repeat;
   -webkit-background-clip: text; background-clip: text;
   color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
-  filter: drop-shadow(0 1px 0 #b07d12) drop-shadow(0 1px 0 #7a560a) drop-shadow(0 3px 4px rgb(0 0 0 / .35));
+  animation: kilau-emas 3s ease-in-out infinite;
 }
+.judul-3d {
+  /* emboss: tepi cokelat keemasan di bawah + pendar emas */
+  filter: drop-shadow(0 1px 0 #b8860b) drop-shadow(0 1px 0 #7a5306) drop-shadow(0 0 6px rgb(255 205 70 / .45)) drop-shadow(0 3px 3px rgb(0 0 0 / .35));
+}
+.sub-emas {
+  font-weight: 600;
+  filter: drop-shadow(0 1px 0 #8a5e07) drop-shadow(0 0 4px rgb(255 205 70 / .35)) drop-shadow(0 2px 2px rgb(0 0 0 / .3));
+}
+@keyframes kilau-emas {
+  0%, 40% { background-position: 160% 0, 0 0; }
+  100% { background-position: -60% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .judul-3d, .sub-emas { animation: none; } }

@@ -71,14 +71,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="absolute inset-0 pola-gelap pointer-events-none" />
         <div className="relative flex items-center gap-3 pb-4 border-b border-white/10">
           <img src="/logo.png" alt="Logo Zakat" className="h-12 w-12 drop-shadow-lg" />
-          <div className="leading-tight"><div className="judul-3d font-extrabold text-white text-xl tracking-wide">AMIL ZAKAT</div><div className="text-xs text-emas-300">{DAERAH}</div><div className="text-[11px] text-white/70">{wilayah}</div></div>
+          <div className="leading-tight"><div className="judul-3d font-extrabold text-white text-[24px] leading-none tracking-wide whitespace-nowrap">AMIL ZAKAT</div><div className="sub-emas text-sm tracking-wide mt-1 whitespace-nowrap">{DAERAH}</div><div className="text-[11px] text-white/70">{wilayah}</div></div>
         </div>
         <div className="relative flex-1"><Nav items={items} jenis="samping" /></div>
         <div className="relative rounded-xl bg-white/10 p-3 text-xs text-white/80"><div className="garis-emas h-0.5 w-10 rounded mb-2" />{u.nama}<br /><span className="text-emas-300">{NAMA_PERAN[u.peran]}</span><br /><a href="/sandi" className="inline-block mt-2 text-white/70 underline underline-offset-2 hover:text-white">Ganti sandi</a></div>
       </aside>
       <div className="flex-1 min-w-0">
         <header className="sticky top-0 z-10 max-md:latar-hijau md:bg-white/70 backdrop-blur border-b border-tosca-100 max-md:border-emas-400/40 px-4 md:px-8 py-3 flex items-center justify-between">
-          <div className="md:hidden flex items-center gap-2 font-semibold text-white"><img src="/logo.png" alt="" className="h-8 w-8" /><span className="leading-tight min-w-0"><span className="judul-3d block tracking-wide">AMIL ZAKAT</span><span className="block text-[11px] font-normal text-emas-300 truncate">{u.nama_desa ? `${DAERAH} · ${u.nama_desa}` : DAERAH}</span></span></div>
+          <div className="md:hidden flex items-center gap-2 font-semibold text-white"><img src="/logo.png" alt="" className="h-10 w-10" /><span className="leading-tight min-w-0"><span className="judul-3d block font-extrabold text-[19px] leading-none tracking-wide whitespace-nowrap">AMIL ZAKAT</span><span className="sub-emas block text-[11px] tracking-wide mt-0.5 whitespace-nowrap">{DAERAH}</span>{u.nama_desa && <span className="block text-[10px] font-normal text-white/70 truncate">{u.nama_desa}</span>}</span></div>
           <div className="hidden md:flex items-center gap-3 text-sm text-slate-500"><span>{NAMA_PERAN[u.peran]}{kel ? ` · ${kel}` : ""} · {wilayah}</span><PilihTahun /></div>
           <form action={keluar} className="flex items-center gap-3">
             <a href="/sandi" className="md:hidden text-xs text-white/80 underline underline-offset-2">Sandi</a>
