@@ -49,8 +49,7 @@ async function aksiSetoran(f: FormData) {
 }
 
 export default async function LaporanDesa({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
-  const u = await wajibLogin("admin_desa", "imam", "admin_daerah");
-  if (u.peran === "imam" && u.kelompok_id != null) redirect("/?e=akses");
+  const u = await wajibLogin("admin_desa", "admin_daerah");
   const sp = await searchParams;
   const semuaDesa = u.peran === "admin_daerah" ? await daftarDesa() : [];
   const desa = u.peran === "admin_daerah" ? (semuaDesa.find((d) => String(d.id) === sp.d) ?? semuaDesa[0]) : { id: u.desa_id!, nama: u.nama_desa!, nama_ki_desa: null as string | null };

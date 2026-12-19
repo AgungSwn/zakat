@@ -39,7 +39,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
     uang: a.uang + d.fitrah.uangRp, maal: a.maal + d.maal.total, jm: a.jm + d.fitrah.jamaah, sp: a.sp + d.fitrah.simpatisan,
   }), { muzaki: 0, so: 0, beras: 0, uangSo: 0, uang: 0, maal: 0, jm: 0, sp: 0 });
   const diterima = data.filter((d) => d.lk.status === "diterima").length;
-  // status setoran desa ke daerah, untuk akun tingkat desa (admin desa / KI desa)
+  // status setoran desa ke daerah, untuk akun tingkat desa (admin desa)
   const tingkatDesa = u.desa_id != null && u.kelompok_id == null;
   const setoran = tingkatDesa ? await setoranDesa(p, u.desa_id!) : undefined;
   const maks = Math.max(1, ...data.map((d) => d.fitrah.total));

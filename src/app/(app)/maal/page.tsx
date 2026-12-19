@@ -68,7 +68,7 @@ export default async function HalamanMaal({ searchParams }: { searchParams: Prom
   if (rekap && desaAktif) {
     return <RekapSedesa p={p} desa={desaAktif} ks={ks} pilih={<div className="space-y-2"><PilihKelompok ks={ks} path="/maal" desas={pilDesa} desaDipilih={desaAktif} />{tombolLangsung(false)}</div>} />;
   }
-  // "Langsung ke Desa": desa sendiri (admin/KI desa) atau desa yang dipilih (admin daerah)
+  // "Langsung ke Desa": desa sendiri (admin desa) atau desa yang dipilih (admin daerah)
   const desaLangsung = sp.k === "desa" ? (daerah ? desaDipilih ?? null : tingkatDesa(u) && u.desa_id != null ? { id: u.desa_id, nama: u.nama_desa ?? "" } : null) : null;
   if (!dk && !desaLangsung) return <><PilihKelompok ks={ks} path="/maal" desas={desas} desaDipilih={desaDipilih} /><Peringatan>{desas ? "Desa ini belum punya kelompok." : "Akun belum terhubung ke kelompok."}</Peringatan></>;
   const desa = !!desaLangsung;

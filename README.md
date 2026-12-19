@@ -10,8 +10,8 @@ Alamat aplikasi: https://zakatmk.aystalampa.my.id/
 |---|---|
 | Admin desa | Semua kelompok, aturan & persentase, harga, pengguna, zakat maal langsung ke desa, menerima laporan, amil desa, kunci periode |
 | Kelompok | Input/ubah daftar muzaki, zakat maal, mustahiq **kelompoknya sendiri** selama status Draft; setor laporan ke desa (data terkunci setelah disetor) |
-| Imam (KI kelompok) | Melihat data kelompoknya (persetujuan imam dimatikan; imam kelompok otomatis jadi amil) |
-| Imam tanpa kelompok (KI desa) | Melihat semua kelompok dan Laporan Desa (hanya-baca) |
+
+Peran imam (KI) ditiadakan karena imam sudah termasuk amil: tidak ada akun maupun persetujuan imam. Nama KI desa/kelompok tetap diisi di Pengaturan untuk tanda tangan cetak.
 
 Alur laporan: Draft → Disetor ke desa → Diterima desa → Desa setor ke daerah → Diterima daerah.
 

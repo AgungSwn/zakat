@@ -27,4 +27,4 @@ await jalankan("seed-data.sql");
 const hash = await bcrypt.hash(pw, 10);
 await sql`INSERT INTO pengguna (username, nama, password_hash, peran, desa_id) VALUES ('admin.daerah', 'Admin Daerah', ${hash}, 'admin_daerah', NULL)`;
 await sql`INSERT INTO pengguna (username, nama, password_hash, peran, desa_id) VALUES ('admin', 'Admin Desa Candi Badut', ${hash}, 'admin_desa', 1)`;
-console.log("✓ akun admin dibuat. Buat akun kelompok & imam lewat menu Pengaturan.");
+console.log("✓ akun admin dibuat. Buat akun kelompok lewat menu Pengaturan.");

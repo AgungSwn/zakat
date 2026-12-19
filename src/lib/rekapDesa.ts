@@ -3,8 +3,8 @@ import { tingkatDesa, type Pengguna } from "./auth";
 
 /**
  * Model pilihan desa/kelompok di halaman data: klik nama desa (tanpa ?k) = rekap sedesa,
- * klik nama kelompok (?k=id) = data kelompok itu. Berlaku untuk admin daerah dan admin/KI desa.
- * Admin/KI desa mendapat satu pil nama desanya sendiri.
+ * klik nama kelompok (?k=id) = data kelompok itu. Berlaku untuk admin daerah dan admin desa.
+ * Admin desa mendapat satu pil nama desanya sendiri.
  */
 export function modeRekapDesa(u: Pengguna, k: string | undefined, desas?: { id: number; nama: string }[], desaDipilih?: { id: number; nama: string }) {
   const daerah = u.peran === "admin_daerah";

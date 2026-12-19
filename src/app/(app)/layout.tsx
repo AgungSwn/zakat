@@ -26,12 +26,11 @@ async function pilihTahun(f: FormData) {
   revalidatePath("/", "layout");
 }
 
-const NAMA_PERAN = { admin_daerah: "Admin Daerah", admin_desa: "Admin Desa", kelompok: "Pengurus Kelompok", imam: "Imam", operator: "Operator" } as const;
+const NAMA_PERAN = { admin_daerah: "Admin Daerah", admin_desa: "Admin Desa", kelompok: "Pengurus Kelompok", operator: "Operator" } as const;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok", "imam", "operator");
+  const u = await wajibLogin("admin_daerah", "admin_desa", "kelompok", "operator");
   await catatAkses("aktif", u, { jedaMenit: 30 });
-  const imamDesa = u.peran === "imam" && u.kelompok_id == null;
   const operator = u.peran === "operator";
   const items: ItemNav[] = operator ? [{ href: "/pantau", label: "Pantau Akses", ikon: "dokumen" }] : [
     { href: "/", label: "Beranda", ikon: "rumah" },
@@ -41,10 +40,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/laporan", label: "Lap. Kelompok", ikon: "dokumen" },
   ];
   const daerah = u.peran === "admin_daerah";
-  if (u.peran === "admin_desa" || imamDesa || daerah) items.push({ href: "/desa", label: "Lap. Desa", ikon: "desa" });
+  if (u.peran === "admin_desa" || daerah) items.push({ href: "/desa", label: "Lap. Desa", ikon: "desa" });
   if (daerah) items.splice(1, 0, { href: "/daerah", label: "Rekap Daerah", ikon: "dokumen" });
-  // Bagian amil per orang: kelompok (pengurus, imam, desa, daerah), desa (admin desa), daerah (admin daerah)
-  if (u.peran === "kelompok" || (u.peran === "imam" && u.kelompok_id != null)) items.push({ href: "/amil-kelompok", label: "Bagian Amil", ikon: "amil", pendek: "Amil" });
+  // Bagian amil per orang: kelompok (pengurus, desa, daerah), desa (admin desa), daerah (admin daerah)
+  if (u.peran === "kelompok") items.push({ href: "/amil-kelompok", label: "Bagian Amil", ikon: "amil", pendek: "Amil" });
   else items.push({ href: "/amil-kelompok", label: "Amil Kelompok", ikon: "amil", pendek: "Amil Kel." });
   if (u.peran === "admin_desa") items.push({ href: "/amil", label: "Amil Desa", ikon: "amil", pendek: "Amil Desa" });
   if (daerah) items.push({ href: "/amil-daerah", label: "Amil Daerah", ikon: "amil", pendek: "Amil Daerah" });
