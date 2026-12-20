@@ -11,6 +11,8 @@ import { FormOtomatis } from "@/components/FormOtomatis";
 import { PilihBentuk } from "@/components/PilihBentuk";
 import { IsianLahir } from "@/components/IsianLahir";
 import { Cetak } from "@/components/Cetak";
+import { IsianNama, type NamaAda } from "@/components/IsianNama";
+import { cariMirip, grupDobel } from "@/lib/namaMirip";
 
 const STATUS = ["KK", "ISTRI", "SUAMI", "ANAK", "IBU", "AYAH", "MANTU", "CUCU", "ADIK", "BUJANG", "JANDA", "DUDA", "JAMAAH", "MUDAMUDI", "LAINNYA"];
 /** Status zakat muzaki. Daftar = baru terdaftar (belum dihitung); Titip & Ikror dihitung di laporan. */
@@ -45,6 +47,17 @@ async function kkSah(kkRaw: FormDataEntryValue | null, status: string, kid: numb
   return r.length ? kk : null;
 }
 
+/** Nama sama/mirip di kelompok & tahun yang sama (kecuali dirinya sendiri). Lolos bila amil mencentang "tetap simpan". */
+async function adaDobel(f: FormData, nama: string, kid: number, pid: number, id?: number) {
+  if (f.get("tetap")) return false;
+  const ada = (await sql`SELECT id, nama FROM muzaki WHERE kelompok_id=${kid} AND periode_id=${pid}`) as { id: number; nama: string }[];
+  if (id) {
+    const lama = ada.find((m) => m.id === id);
+    if (lama && lama.nama === nama) return false; // nama tidak diganti
+  }
+  return cariMirip(nama, ada, id).length > 0;
+}
+
 const hariIniWIB = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 /** Umur yang ditampilkan: dari tanggal lahir bila ada, selain itu angka umur tersimpan. */
 const umurTampil = (m: Muzaki) => (m.tgl_lahir ? hitungUmur(m.tgl_lahir, new Date(hariIniWIB() + "T00:00:00")) : m.umur);
@@ -75,6 +88,7 @@ async function tambah(f: FormData) {
   const { u, p } = await cekIzin(kid);
   const d = bacaForm(f);
   if (!d.nama) redirect(`/muzaki?k=${kid}&e=nama`);
+  if (await adaDobel(f, d.nama, kid, p.id)) redirect(kembali(kid, f) + `&tambah=1&e=dobel&nm=${encodeURIComponent(d.nama)}`);
   const kk = await kkSah(f.get("kk_id"), d.status, kid, p.id);
   await sql`INSERT INTO muzaki (periode_id, kelompok_id, no_urut, nama, tanggal_lahir, umur, kategori, status_keluarga, bentuk, jumlah_so, nominal_uang, status_bayar, kk_id, dibuat_oleh)
     VALUES (${p.id}, ${kid}, (SELECT COALESCE(MAX(no_urut),0)+1 FROM muzaki WHERE periode_id=${p.id} AND kelompok_id=${kid}),
@@ -90,6 +104,8 @@ async function ubah(f: FormData) {
   const { u, p } = await cekIzin(kid);
   const d = bacaForm(f);
   const id = Number(f.get("id"));
+  if (!d.nama) redirect(kembali(kid, f) + `&edit=${id}&e=nama#ubah`);
+  if (await adaDobel(f, d.nama, kid, p.id, id)) redirect(kembali(kid, f) + `&edit=${id}&e=dobel&nm=${encodeURIComponent(d.nama)}#ubah`);
   const kk = await kkSah(f.get("kk_id"), d.status, kid, p.id, id);
   await sql`UPDATE muzaki SET nama=${d.nama}, tanggal_lahir=${d.tgl}, umur=${d.umur}, kategori=${d.kategori}, status_keluarga=${d.status},
     kk_id=${kk}, diubah_pada=now() WHERE id=${id} AND kelompok_id=${kid} AND periode_id=${p.id}`;
@@ -147,8 +163,8 @@ function PilihanKK({ kks, nilai, kecuali }: { kks: KK[]; nilai?: number | null; 
   );
 }
 
-function FormMuzaki({ m, kid, aksi, tombol, kks, kkAwal, filterKK }: {
-  m?: Muzaki; kid: number; aksi: (f: FormData) => Promise<void>; tombol: string; kks: KK[]; kkAwal?: number | null; filterKK?: string;
+function FormMuzaki({ m, kid, aksi, tombol, kks, kkAwal, filterKK, daftar }: {
+  m?: Muzaki; kid: number; aksi: (f: FormData) => Promise<void>; tombol: string; kks: KK[]; kkAwal?: number | null; filterKK?: string; daftar: NamaAda[];
 }) {
   // label di kiri, isian di kanan; bila layar cukup: dua kolom (kiri 3 isian, kanan 3 isian)
   const Baris = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -161,7 +177,7 @@ function FormMuzaki({ m, kid, aksi, tombol, kks, kkAwal, filterKK }: {
       {m && <input type="hidden" name="id" value={m.id} />}
       <div className="grid md:grid-cols-2 gap-x-6 gap-y-2 items-start">
         <div className="space-y-2 rounded-xl border border-tosca-200 bg-tosca-50/60 p-3">
-          <Baris label="Nama"><input name="nama" className="input" defaultValue={m?.nama} required autoFocus={!m} placeholder="Nama lengkap" /></Baris>
+          <Baris label="Nama"><IsianNama daftar={daftar} awal={m?.nama} kecuali={m?.id} autoFocus={!m} /></Baris>
           <IsianLahir tgl={m?.tgl_lahir} umur={m?.umur} />
         </div>
         <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
@@ -194,7 +210,7 @@ function TombolBayar({ m, kid, edit }: { m: Muzaki; kid: number; edit: boolean }
   );
 }
 
-export default async function HalamanMuzaki({ searchParams }: { searchParams: Promise<{ d?: string; k?: string; q?: string; e?: string; edit?: string; kk?: string; s?: string; tambah?: string }> }) {
+export default async function HalamanMuzaki({ searchParams }: { searchParams: Promise<{ d?: string; k?: string; q?: string; e?: string; edit?: string; kk?: string; s?: string; tambah?: string; nm?: string; dobel?: string }> }) {
   const u = await wajibLogin();
   const sp = await searchParams;
   const p = await periodeAktif();
@@ -218,6 +234,10 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
   const kks: KK[] = semua.filter((m) => m.status_keluarga === "KK")
     .map((m) => ({ id: m.id, nama: m.nama, anggota: semua.filter((x) => x.kk_id === m.id).length }));
   const kkDipilih = kks.find((k) => k.id === kkFilter);
+  const ketMuzaki = (m: Muzaki) => [m.status_keluarga, m.kk_id && m.nama_kk ? `kel. ${m.nama_kk}` : "", umurTampil(m) != null ? `${umurTampil(m)} th` : ""].filter(Boolean).join(", ");
+  const daftarNama: NamaAda[] = semua.map((m) => ({ id: m.id, nama: m.nama, ket: ketMuzaki(m) }));
+  const cekDobel = sp.dobel === "1";
+  const grup = cekDobel ? grupDobel(semua) : [];
   const rows = semua.filter((m) =>
     (!q || m.nama.toLowerCase().includes(q.toLowerCase())) &&
     (!kkDipilih || m.id === kkDipilih.id || m.kk_id === kkDipilih.id) &&
@@ -242,11 +262,12 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
       </div>
       <PilihKelompok ks={ks} dipilih={dipilih} path="/muzaki" desas={R.pilDesa} desaDipilih={R.desaAktif} />
       {sp.e === "nama" && <Peringatan jenis="merah">Nama wajib diisi.</Peringatan>}
+      {sp.e === "dobel" && <Peringatan jenis="merah">Belum disimpan: nama <b>{sp.nm}</b> sudah ada / mirip dengan muzaki lain di kelompok ini. Periksa dulu; bila memang orang yang berbeda, isi lagi lalu centang &quot;tetap simpan&quot;.</Peringatan>}
       {!edit && <div className="print:hidden"><Peringatan>Data hanya bisa dilihat. {lk.status !== "draft" ? "Laporan kelompok sudah disetor ke desa; batalkan setoran (atau minta admin desa mengembalikan ke draft) jika perlu koreksi." : ""}</Peringatan></div>}
       {edit && (
         <details className="kartu print:hidden" open={semua.length === 0 || !!sp.tambah}>
           <summary className="cursor-pointer font-medium text-tosca-700">+ Tambah muzaki{kkDipilih ? ` ke keluarga ${kkDipilih.nama}` : ""}</summary>
-          <div className="mt-3"><FormMuzaki kid={dipilih.id} aksi={tambah} tombol="Simpan" kks={kks} kkAwal={kkDipilih?.id} filterKK={filterKK} /></div>
+          <div className="mt-3"><FormMuzaki kid={dipilih.id} aksi={tambah} tombol="Simpan" kks={kks} kkAwal={kkDipilih?.id} filterKK={filterKK} daftar={daftarNama} /></div>
           <p className="text-xs text-slate-500 mt-2">Muzaki baru berstatus <b>Daftar</b> dan belum dihitung. Ubah ke <b>Titip</b> atau <b>Ikror</b> lewat tombol di kolom Aksi setelah zakatnya diterima.</p>
         </details>
       )}
@@ -256,11 +277,33 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
         return (
           <div id="ubah" className="kartu border-tosca-300 space-y-2 scroll-mt-20 print:hidden">
             <div className="flex justify-between"><div className="font-medium text-tosca-800">Ubah: {m.nama}</div><a href={url({ edit: undefined })} className="text-sm text-slate-500">Tutup</a></div>
-            <FormMuzaki m={m} kid={dipilih.id} aksi={ubah} tombol="Simpan perubahan" kks={kks} filterKK={filterKK} />
+            <FormMuzaki m={m} kid={dipilih.id} aksi={ubah} tombol="Simpan perubahan" kks={kks} filterKK={filterKK} daftar={daftarNama} />
             <form action={hapus}><input type="hidden" name="kelompok_id" value={dipilih.id} />{filterKK && <input type="hidden" name="filter_kk" value={filterKK} />}<input type="hidden" name="id" value={m.id} /><button className="btn-bahaya">Hapus {m.nama}</button></form>
           </div>
         );
       })()}
+      {cekDobel && (
+        <div className="kartu border-amber-300 space-y-2 print:hidden">
+          <div className="flex justify-between gap-2"><div className="font-medium text-tosca-800">Cek nama dobel · {dipilih.nama}</div><a href={url({ dobel: undefined })} className="text-sm text-slate-500">Tutup</a></div>
+          {grup.length === 0 ? <p className="text-sm text-tosca-700">Tidak ada nama dobel atau mirip di kelompok ini.</p> : (
+            <>
+              <p className="text-xs text-slate-500">Sapaan (P./B./Bapak/Ibu), huruf besar-kecil, spasi, dan titik diabaikan. <b>Merah</b> = namanya sama; <b>kuning</b> = beda satu huruf (bisa saja saudara kembar/orang berbeda). {edit ? "Hapus yang dobel lewat tombol Ubah." : ""}</p>
+              <div className="space-y-1.5">
+                {grup.map((g, i) => (
+                  <div key={i} className={`rounded-lg border px-3 py-2 text-sm ${g.sama ? "border-red-200 bg-red-50" : "border-amber-200 bg-amber-50"}`}>
+                    {g.anggota.map((m) => (
+                      <div key={m.id} className="flex flex-wrap items-center gap-x-2">
+                        <b>{m.nama}</b><span className="text-xs text-slate-500">{ketMuzaki(m)} · {BAYAR.find(([b]) => b === m.status_bayar)?.[1]}</span>
+                        {edit && <a href={url({ edit: m.id, dobel: 1 }) + "#ubah"} className="text-tosca-600 text-xs">Ubah</a>}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
       <div className="kartu !p-0 overflow-hidden">
         <div className="p-3 space-y-2 border-b border-tosca-100">
           <FormOtomatis className="baris-isian print:hidden">
@@ -274,6 +317,7 @@ export default async function HalamanMuzaki({ searchParams }: { searchParams: Pr
             <div className="w-32"><label className="label">Status zakat</label>
               <select name="s" defaultValue={sFilter} className="input input-rapat"><option value="">Semua</option>{BAYAR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
             {(q || kkDipilih || sFilter) && <a href={`/muzaki?k=${dipilih.id}`} className="text-sm text-slate-500 underline pb-1.5">Hapus filter</a>}
+            <a href={url({ dobel: cekDobel ? undefined : 1 })} className="btn-garis !py-1 self-end sm:ml-auto">Cek nama dobel</a>
           </FormOtomatis>
           <div className="text-sm text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
             <span>{rows.length} orang{kkDipilih ? ` di keluarga ${kkDipilih.nama}` : ""}</span>
