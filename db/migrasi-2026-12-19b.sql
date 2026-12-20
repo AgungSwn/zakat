@@ -6,7 +6,7 @@ ALTER TABLE pengguna ADD CONSTRAINT pengguna_desa_wajib CHECK (peran IN ('admin_
 CREATE TABLE IF NOT EXISTS akses_log (
   id          bigserial PRIMARY KEY,
   waktu       timestamptz NOT NULL DEFAULT now(),
-  jenis       text NOT NULL,            -- buka_login | login | gagal_login | aktif
+  jenis       text NOT NULL,            -- buka_login | login | gagal_login | aktif | logout
   pengguna_id int REFERENCES pengguna(id) ON DELETE SET NULL,
   username    text,
   ip          text,

@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { sql } from "./db";
 
-type Jenis = "buka_login" | "login" | "gagal_login" | "aktif";
+type Jenis = "buka_login" | "login" | "gagal_login" | "aktif" | "logout";
 
 /** Catat akses aplikasi. Lokasi = perkiraan dari IP (header geolokasi Vercel), bukan GPS.
  *  `jedaMenit` > 0: lewati bila sudah ada catatan jenis sama dari akun / IP yang sama dalam jeda itu. */
