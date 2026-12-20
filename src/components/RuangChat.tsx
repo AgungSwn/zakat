@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 export type RuangKlien = { kunci: string; jenis: "pengumuman" | "chat"; nama: string; ket: string; tulis: { kunci: string; label: string }[] };
 type Pesan = { id: number; ruang: string; isi: string; dibuat: string; pengirim_id: number; nama: string; ke: string; dihapus: boolean };
@@ -22,12 +23,15 @@ export function RuangChat({ ruang, saya, jeda = 4000 }: { ruang: RuangKlien; say
   const kotak = useRef<HTMLDivElement>(null);
   const diBawah = useRef(true);
   const umum = ruang.jenis === "pengumuman";
+  const router = useRouter();
 
   const ambil = useCallback(async () => {
     try {
       const r = await fetch(`/api/chat?r=${encodeURIComponent(ruang.kunci)}&setelah=${akhir.current}`, { cache: "no-store" });
       if (!r.ok) return;
       const d = (await r.json()) as { pesan: Pesan[] };
+      // Server sudah menandai pesan ini dibaca: muat ulang angka merah di menu & tab bila ada pesan dari akun lain
+      if (d.pesan.some((p) => p.pengirim_id !== saya)) router.refresh();
       if (d.pesan.length) {
         akhir.current = d.pesan[d.pesan.length - 1].id;
         setPesan((lama) => {
@@ -37,7 +41,7 @@ export function RuangChat({ ruang, saya, jeda = 4000 }: { ruang: RuangKlien; say
       }
       setSiap(true);
     } catch { /* jaringan putus: coba lagi di putaran berikutnya */ }
-  }, [ruang.kunci]);
+  }, [ruang.kunci, saya, router]);
 
   useEffect(() => {
     ambil();
