@@ -54,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (daerah) items.push({ href: "/distribusi", label: "Distribusi Maal", ikon: "koin" });
   if (!operator) {
     // Chat antar amil sejalur (kelompok ↔ desa ↔ daerah), dengan jumlah pesan belum dibaca. Ditaruh di depan supaya terlihat di menu bawah HP.
-    const belum = await belumDibaca(u, (await ruangUntuk(u)).map((r) => r.kunci)).catch(() => ({} as Record<string, number>));
+    const belum = await belumDibaca(u, await ruangUntuk(u)).catch(() => ({} as Record<string, number>));
     items.splice(1, 0, { href: "/chat", label: "Chat Amil", ikon: "chat", pendek: "Chat", badge: Object.values(belum).reduce((a, b) => a + b, 0) });
   }
   if (daerah) items.push({ href: "/status-pengguna", label: "Pantau User", ikon: "orang", pendek: "Pantau" });
