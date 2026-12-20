@@ -2,7 +2,7 @@ import { PantauSetoran } from "@/components/PantauSetoran";
 import { NotifChat } from "@/components/NotifChat";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { wajibLogin, hapusSesi } from "@/lib/auth";
+import { wajibLogin, hapusSesi, penggunaSaatIni } from "@/lib/auth";
 import { Nav, type ItemNav } from "@/components/Nav";
 import { sql } from "@/lib/db";
 import { catatAkses } from "@/lib/akses";
@@ -13,6 +13,8 @@ import { ruangUntuk, belumDibaca } from "@/lib/chat";
 
 async function keluar() {
   "use server";
+  const u = await penggunaSaatIni();
+  if (u) await catatAkses("logout", u);
   await hapusSesi();
   redirect("/login");
 }
@@ -104,7 +106,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <button name="tahun" value={tahuns[0]} className="btn-utama !py-1.5">Kembali ke tahun {tahuns[0]}</button>
             </form>
           )}
-          {children}{!operator && <PantauSetoran />}{!operator && <Suspense><NotifChat /></Suspense>}</main>
+          {children}{!operator && <PantauSetoran />}{!operator && <Suspense><NotifChat pantauAkses={daerah} /></Suspense>}</main>
       </div>
       <Nav items={items} jenis="bawah" />
     </div>

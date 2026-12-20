@@ -9,6 +9,7 @@ const JENIS: Record<string, { teks: string; warna: string }> = {
   login: { teks: "Masuk", warna: "bg-hijau-800 text-emas-300" },
   gagal_login: { teks: "Gagal masuk", warna: "bg-rose-100 text-rose-700" },
   aktif: { teks: "Memakai", warna: "bg-sky-100 text-sky-800" },
+  logout: { teks: "Keluar", warna: "bg-amber-100 text-amber-800" },
 };
 
 type Baris = { id: number; waktu: string; jenis: string; username: string | null; nama: string | null; ip: string | null; kota: string | null; wilayah: string | null; negara: string | null; perangkat: string | null };
